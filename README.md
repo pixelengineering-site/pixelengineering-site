@@ -21,7 +21,15 @@
 2. Run `python3 src/build.py`.
 3. Commit and push. The host (Netlify / Cloudflare Pages) redeploys automatically.
 
-## Notes
+## Job board database (Supabase)
 
-- The job board uses Claude's artifact database when the site is viewed on claude.ai. Anywhere else it shows a read-only "offline" note until a database (e.g. Supabase) is connected.
+1. Create a free Supabase project, open **SQL Editor**, paste `supabase/setup.sql` and run it.
+2. **Authentication → Sign In / Providers:** turn on **Allow anonymous sign-ins** (fans vote without an account).
+3. **Authentication → Users → Add user:** create the owner login for `officialpixelengineering@gmail.com` with a password (tick auto-confirm).
+4. Copy the **Project URL** and the **publishable / anon key** into `supabaseUrl` / `supabaseKey` in the `CONFIG` block, rebuild and push. Never put the `service_role` / secret key in the site.
+5. On the site, **Workshop login** (footer) lets the owner approve pitches and stamp jobs as built.
+
+Rules enforced by the database: 3 bolts per visitor, 5 pitches per visitor per day, no links in pitches, only the owner can change jobs or read pitches. Marking a job built freezes its bolt count and hands the bolts back to voters.
+
+Without Supabase details the board falls back to Claude's artifact database (on claude.ai) or a read-only "offline" note.
 - Fonts: Silkscreen + VT323 from Google Fonts.

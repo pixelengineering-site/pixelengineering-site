@@ -22,6 +22,7 @@
   --hd:'Silkscreen',ui-monospace,monospace;--bd:'VT323',ui-monospace,monospace}
 :root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html{scroll-behavior:smooth;scroll-padding-top:72px}
 body{margin:0;background:var(--soot);color:var(--ink);font:21px/1.35 var(--bd);overflow-x:clip;
   cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' shape-rendering='crispEdges'%3E%3Cpath d='M2 2h4v2h2v2h2v2h2v2h2v2h2v2h-2v2h-2v-2h-2v-2h-2v-2h-2v-2h-2v-2h-2v-2H2z' fill='%23eab01e' stroke='%23110f0e' stroke-width='1'/%3E%3C/svg%3E") 2 2,auto}
@@ -222,6 +223,12 @@ footer{background:var(--soot);padding:28px max(5vw,16px) 40px;color:var(--steel)
 footer img{width:48px;height:48px;border:2px solid var(--gun2)}
 footer .k{font-family:var(--hd);font-size:11px;color:var(--gun2)}
 
+.ownerbtn{font-family:var(--hd);font-size:11px;min-height:40px;padding:6px 10px;background:none;border:2px solid var(--gun2);color:var(--steel)}
+.ownerbtn:hover{color:var(--haz);border-color:var(--haz)}
+.dlg{position:fixed;inset:0;z-index:95;background:#110f0ecc;display:grid;place-items:center;padding:16px}
+.dlg form{width:min(420px,100%);padding:26px 20px 18px;display:grid;gap:10px}
+.dlg h3{margin:4px 0 0;font-size:18px;color:var(--haz)}
+.dlg input{min-height:44px;font:20px var(--bd);background:#0f0e0c;border:2px solid var(--soot);color:var(--paint);padding:6px 10px;width:100%}
 #toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,220%);visibility:hidden;z-index:90;background:var(--haz);color:var(--soot);font-family:var(--hd);font-size:14px;padding:12px 18px;border:2px solid var(--soot);box-shadow:4px 4px 0 var(--soot);transition:transform .25s steps(4);max-width:92vw;text-align:center}
 #toast.on{transform:translate(-50%,0);visibility:visible}
 #fx{position:fixed;inset:0;pointer-events:none;z-index:80;width:100%;height:100%}
@@ -390,8 +397,20 @@ body.overdrive .plate{animation:shake .12s steps(2) infinite}
 
 <footer>
   <div style="display:flex;gap:14px;align-items:center"><img src="{{ICON}}" alt="" id="footlogo"><div>&copy; 2026 PIXELENGINEERING<br>Built with way too much grease.</div></div>
-  <div class="k">&uarr;&uarr;&darr;&darr;&larr;&rarr;&larr;&rarr;BA</div>
+  <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><button class="ownerbtn" id="ownerBtn" hidden>Workshop login</button><div class="k">&uarr;&uarr;&darr;&darr;&larr;&rarr;&larr;&rarr;BA</div></div>
 </footer>
+<div id="ownerDlg" class="dlg" hidden>
+  <form class="plate rivets" id="ownerForm">
+    <h3 class="hd">Workshop login</h3>
+    <p class="fact" style="font-size:17px;margin:0">Owner only. Lets you approve pitches and stamp jobs as built.</p>
+    <label class="chip" for="ownerEmail" style="justify-self:start">EMAIL</label>
+    <input id="ownerEmail" type="email" autocomplete="username" required>
+    <label class="chip" for="ownerPw" style="justify-self:start">PASSWORD</label>
+    <input id="ownerPw" type="password" autocomplete="current-password" required>
+    <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" type="submit">Sign in</button><button class="btn alt" type="button" id="ownerCancel">Cancel</button></div>
+    <p class="formmsg" id="ownerMsg" role="status"></p>
+  </form>
+</div>
 <div id="toast" role="status"></div>
 <canvas id="fx" aria-hidden="true"></canvas>
 
@@ -404,7 +423,11 @@ const CONFIG = {
   instagram: 'https://www.instagram.com/officialpixelengineering/',
   handle:    '@officialpixelengineering',
   email:     'officialpixelengineering@gmail.com',
-  donate:    'https://paypal.me/pixelengineering'
+  donate:    'https://paypal.me/pixelengineering',
+  // job board database (Supabase). Paste the Project URL and the anon / publishable key here.
+  supabaseUrl: '',
+  supabaseKey: '',
+  ownerEmail:  'officialpixelengineering@gmail.com'
 };
 const ENGINE_SRC = '{{ENGINE}}';
 
@@ -803,23 +826,23 @@ showLitres();
 $('#fields').innerHTML = [...FIELDS.map(f => [f.k, f.name]), ['other', 'Other']].map(([k, n], i) =>
   `<label><input type="radio" name="field" value="${k}" ${i === 0 ? 'checked' : ''}><span>${n.toUpperCase()}</span></label>`).join('');
 const boltSvg = pix(ICONS.bolt).replace('<svg ', '<svg class="bolt" ');
-let ideas = [], votes = {}, myPicks = [], tab = 'top', canWrite = null, uid = null, isOwner = false, db = null, live = false, writing = false;
 const MAXV = 3;
-function tally(){ const t = {}; for (const id in votes) for (const p of votes[id]) t[p] = (t[p] || 0) + 1; return t; }
+let ideas = [], counts = {}, myPicks = [], pitchRows = [], tab = 'top', canWrite = null, isOwner = false, live = false, busy = false, BE = null;
+const liveIds = () => new Set(ideas.filter(x => x.status !== 'done').map(x => x.id));
+const myLivePicks = () => { const s = liveIds(); return myPicks.filter(id => s.has(id)); };
 function renderBolts(){
-  const left = MAXV - myPicks.length;
+  const left = MAXV - myLivePicks().length;
   $('#bolts').innerHTML = `<span>BOLTS LEFT</span>` + Array.from({length: MAXV}, (_, i) => boltSvg.replace('class="bolt"', `class="bolt${i < left ? '' : ' used'}"`)).join('');
 }
 function renderList(){
-  const t = tally(), list = $('#list');
+  const list = $('#list'), score = x => x.status === 'done' ? (x.final ?? counts[x.id] ?? 0) : (counts[x.id] || 0);
   let rows = ideas.filter(x => tab === 'done' ? x.status === 'done' : x.status !== 'done');
-  if (tab === 'top') rows.sort((a, b) => (t[b.id] || 0) - (t[a.id] || 0) || (b.ts || 0) - (a.ts || 0));
+  if (tab === 'top') rows.sort((a, b) => score(b) - score(a) || (b.ts || 0) - (a.ts || 0));
   else rows.sort((a, b) => (b.ts || 0) - (a.ts || 0));
-  // FLIP: record old positions
   const old = {}; $$('.ticket', list).forEach(el => old[el.dataset.id] = el.getBoundingClientRect().top);
   if (!rows.length) { list.innerHTML = `<li class="empty">${tab === 'done' ? 'Nothing built yet. The first explainers are in the workshop.' : live ? 'No jobs on the board yet. Pitch the first one!' : 'Loading the board...'}</li>`; return; }
   list.innerHTML = rows.map((x, i) => {
-    const n = t[x.id] || 0, mine = myPicks.includes(x.id), done = x.status === 'done';
+    const n = score(x), mine = myPicks.includes(x.id), done = x.status === 'done';
     const vid = done && typeof x.video === 'string' && x.video.startsWith('https://') ? `<a class="btn teal vbtn" href="${esc(x.video)}" target="_blank" rel="noopener">&#9654; Watch</a>` : '';
     const act = done ? (vid || '<span class="stamp">BUILT</span>')
       : `<button class="btn vbtn ${mine ? 'on' : ''}" data-vote="${esc(x.id)}" ${canWrite === false ? 'disabled' : ''} aria-pressed="${mine}">${mine ? 'BOLTED' : 'BOLT IT'}</button>`;
@@ -830,28 +853,114 @@ function renderList(){
   if (!reduce) $$('.ticket', list).forEach(el => { const o = old[el.dataset.id]; if (o === undefined) return; const d = o - el.getBoundingClientRect().top; if (!d) return;
     el.animate([{transform: `translateY(${d}px)`}, {transform: 'none'}], {duration: 320, easing: 'steps(6)'}); });
 }
-function render(){ renderBolts(); renderList(); }
+function renderPitches(){
+  $('#adminbox').hidden = !isOwner;
+  if (!isOwner) return;
+  $('#pitches').innerHTML = pitchRows.length ? pitchRows.map(r => `<div class="pp"><div><span class="chip">${esc((FIELD_NAME[r.field] || 'Other').toUpperCase())}</span> ${esc(r.text)}</div>
+    <button data-ok="${esc(r.key)}">Approve</button><button class="x" data-no="${esc(r.key)}">Discard</button></div>`).join('') : '<p class="fact">No new pitches. All quiet in the inbox.</p>';
+}
+function render(){ renderBolts(); renderList(); renderPitches(); }
 $$('.tabs button').forEach(b => b.addEventListener('click', () => { tab = b.dataset.tab; $$('.tabs button').forEach(x => x.setAttribute('aria-selected', x === b ? 'true' : 'false')); SFX.click(); renderList(); }));
-function readOnly(msg){ canWrite = false; const n = $('#boardNote'); n.hidden = false; n.textContent = msg; $('#send').disabled = true; render(); }
+function note(msg){ const n = $('#boardNote'); n.hidden = !msg; n.textContent = msg || ''; }
+function readOnly(msg){ canWrite = false; note(msg); $('#send').disabled = true; render(); }
+
+/* backend 1: Supabase (the public website) */
+const SupaBE = {
+  async init(){
+    if (!CONFIG.supabaseUrl || !CONFIG.supabaseKey) return false;
+    if (!window.supabase) await new Promise(res => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.103.0'; s.onload = res; s.onerror = res; document.head.appendChild(s); });
+    if (!window.supabase) return false;
+    this.c = window.supabase.createClient(CONFIG.supabaseUrl, CONFIG.supabaseKey, {auth: {persistSession: true, autoRefreshToken: true}});
+    let { data } = await this.c.auth.getSession(); let session = data && data.session;
+    if (!session) { const r = await this.c.auth.signInAnonymously(); if (!r.error) session = r.data.session; }
+    this.user = session ? session.user : null;
+    canWrite = !!this.user;
+    return true;
+  },
+  owner(){ const u = this.user; return !!u && !u.is_anonymous && (u.email || '').toLowerCase() === CONFIG.ownerEmail; },
+  async load(){
+    const c = this.c;
+    const [a, b, m] = await Promise.all([
+      c.from('ideas').select('id,text,field,status,video,final_bolts,created_at'),
+      c.from('idea_scores').select('idea_id,bolts'),
+      this.user ? c.from('votes').select('idea_id').eq('user_id', this.user.id) : Promise.resolve({data: []})]);
+    if (a.error) throw a.error;
+    ideas = a.data.map(x => ({id: x.id, text: String(x.text), field: x.field, status: x.status, video: x.video, final: x.final_bolts, ts: Date.parse(x.created_at)}));
+    counts = {}; (b.data || []).forEach(r => counts[r.idea_id] = r.bolts);
+    if (!busy) myPicks = (m.data || []).map(r => r.idea_id);
+    isOwner = this.owner(); pitchRows = [];
+    if (isOwner) { const p = await c.from('pitches').select('id,text,field,created_at').order('created_at', {ascending: false});
+      pitchRows = (p.data || []).map(r => ({key: r.id, text: String(r.text), field: r.field})); }
+  },
+  async vote(id, add){ const r = add ? await this.c.from('votes').insert({idea_id: id}) : await this.c.from('votes').delete().eq('idea_id', id).eq('user_id', this.user.id); if (r.error) throw r.error; },
+  async pitch(text, field){ const r = await this.c.from('pitches').insert({text, field}); if (r.error) throw r.error; },
+  async approve(key){ const p = pitchRows.find(x => x.key === key); if (!p) return; const r = await this.c.from('ideas').insert({text: p.text, field: p.field}); if (r.error) throw r.error; await this.discard(key); },
+  async discard(key){ const r = await this.c.from('pitches').delete().eq('id', key); if (r.error) throw r.error; },
+  async done(id, url){ const r = await this.c.from('ideas').update({status: 'done', video: url}).eq('id', id); if (r.error) throw r.error; },
+  async remove(id){ const r = await this.c.from('ideas').delete().eq('id', id); if (r.error) throw r.error; },
+  async login(email, pw){ const r = await this.c.auth.signInWithPassword({email, password: pw}); if (r.error) throw r.error; this.user = r.data.user; canWrite = true; },
+  async logout(){ await this.c.auth.signOut(); const r = await this.c.auth.signInAnonymously(); this.user = r.error ? null : r.data.user; canWrite = !!this.user; }
+};
+
+/* backend 2: Claude artifact database (the claude.ai copy) */
+const ClaudeBE = {
+  async init(){
+    let db = null, user = null;
+    try { [db, user] = await Promise.all([claude.use('db'), claude.use('user')]); } catch(e) {}
+    if (!db) return false;
+    this.db = db;
+    try { this.uid = user ? await user.id() : null; this.isOwner = user ? !!(await user.isOwner()) : false; const cw = user ? await user.can('data.write') : null; canWrite = cw !== false && !!this.uid; } catch(e) { canWrite = false; }
+    isOwner = this.isOwner;
+    db.collection('ideas').onSnapshot(s => { live = true; ideas = s.docs.map(d => ({id: d.id, ...d.data()})).filter(x => typeof x.text === 'string'); render(); }, () => { live = true; note("Can't reach the board right now."); render(); });
+    db.collection('votes').onSnapshot(s => { counts = {}; let mine = [];
+      s.docs.forEach(d => { const p = Array.isArray(d.data().picks) ? d.data().picks.filter(v => typeof v === 'string').slice(0, MAXV) : []; p.forEach(id => counts[id] = (counts[id] || 0) + 1); if (d.id === this.uid) mine = p; });
+      if (!busy) myPicks = mine; render(); }, () => {});
+    if (this.isOwner) db.collection('pitches').onSnapshot(s => { this.pdocs = s.docs.map(d => ({id: d.id, items: Array.isArray(d.data().items) ? d.data().items : []}));
+      pitchRows = []; this.pdocs.forEach(d => d.items.forEach((it, i) => pitchRows.push({key: d.id + '|' + i, text: String(it.text), field: it.field, ts: it.ts || 0})));
+      pitchRows.sort((a, b) => b.ts - a.ts); renderPitches(); }, () => {});
+    return true;
+  },
+  owner(){ return this.isOwner; },
+  async load(){},
+  async vote(id, add){ await this.db.doc('votes/' + this.uid).set({picks: myLivePicks(), ts: Date.now()}); },
+  async pitch(text, field){ const ref = this.db.doc('pitches/' + this.uid); let items = [];
+    try { const s = await ref.get(); if (s.exists && Array.isArray(s.data().items)) items = s.data().items.slice(-4); } catch(_) {}
+    items.push({text, field, ts: Date.now()}); await ref.set({items}); },
+  async approve(key){ const p = pitchRows.find(x => x.key === key); if (!p) return; await this.db.collection('ideas').add({text: p.text.slice(0, 140), field: FIELD_NAME[p.field] ? p.field : 'other', status: 'live', ts: Date.now()}); await this.discard(key); },
+  async discard(key){ const [docId, idx] = key.split('|'); const d = (this.pdocs || []).find(x => x.id === docId); if (!d) return; await this.db.doc('pitches/' + docId).set({items: d.items.filter((_, j) => j !== +idx)}); },
+  async done(id, url){ await this.db.doc('ideas/' + id).update({status: 'done', video: url, final: counts[id] || 0, doneTs: Date.now()}); },
+  async remove(id){ await this.db.doc('ideas/' + id).delete(); }
+};
+
+async function refresh(){
+  if (!BE) return;
+  try { await BE.load(); live = true; if ($('#boardNote').dataset.err) { delete $('#boardNote').dataset.err; note(canWrite === false ? $('#boardNote').dataset.ro || '' : ''); } }
+  catch(e) { live = true; $('#boardNote').dataset.err = '1'; note("Can't reach the board right now. Try again in a moment."); }
+  render();
+}
+function errMsg(e){ return String((e && (e.message || e.code)) || ''); }
 
 $('#list').addEventListener('click', async e => {
   const v = e.target.closest('[data-vote]'), dn = e.target.closest('[data-done]'), dl = e.target.closest('[data-del]');
   if (v) {
-    if (!db || !uid || canWrite === false) { SFX.error(); toast('Voting is read-only right now'); return; }
-    if (writing) return;
+    if (!BE || canWrite === false) { SFX.error(); toast('Voting is read-only right now'); return; }
+    if (busy) return;
     const id = v.dataset.vote, had = myPicks.includes(id);
-    if (!had && myPicks.length >= MAXV) { SFX.error(); toast('Out of bolts! Unbolt a job first.'); v.animate?.([{transform:'translateX(-4px)'},{transform:'translateX(4px)'},{transform:'none'}], {duration: 180, easing: 'steps(3)'}); return; }
-    const next = had ? myPicks.filter(p => p !== id) : [...myPicks, id];
-    const prev = myPicks; myPicks = next; votes[uid] = next; render();
+    if (!had && myLivePicks().length >= MAXV) { SFX.error(); toast('Out of bolts! Unbolt a job first.'); v.animate?.([{transform:'translateX(-4px)'},{transform:'translateX(4px)'},{transform:'none'}], {duration: 180, easing: 'steps(3)'}); return; }
+    const prevPicks = myPicks, prevCount = counts[id] || 0;
+    myPicks = had ? myPicks.filter(p => p !== id) : [...myPicks, id]; counts[id] = Math.max(0, prevCount + (had ? -1 : 1)); render();
     if (had) SFX.click(); else { SFX.clank(); const r = v.getBoundingClientRect(); boltBurst(6, r.left + r.width / 2, r.top); }
-    writing = true;
-    try { await db.doc('votes/' + uid).set({picks: next, ts: Date.now()}); }
-    catch (err) { myPicks = prev; votes[uid] = prev; if (err && err.code === 'invalid_argument') readOnly('Read-only for now: voting and pitches open up soon.'); else toast('Could not save that bolt. Try again.'); render(); }
-    writing = false;
+    busy = true;
+    try { await BE.vote(id, !had); }
+    catch (err) { myPicks = prevPicks; counts[id] = prevCount;
+      if (/out of bolts/i.test(errMsg(err))) toast('Out of bolts! Unbolt a job first.');
+      else if (err && err.code === 'invalid_argument') readOnly('Read-only for now: voting and pitches open up soon.');
+      else toast('Could not save that bolt. Try again.'); render(); }
+    busy = false; refresh();
   }
   if (dn && isOwner) { const id = dn.dataset.done, url = ($(`[data-url="${CSS.escape(id)}"]`)?.value || '').trim();
-    try { await db.doc('ideas/' + id).update({status: 'done', video: url.startsWith('https://') ? url : '', doneTs: Date.now()}); SFX.stamp(); toast('Stamped as BUILT'); } catch(err) { toast('Could not update'); } }
-  if (dl && isOwner) { try { await db.doc('ideas/' + dl.dataset.del).delete(); SFX.click(); } catch(err) { toast('Could not remove'); } }
+    try { await BE.done(id, url.startsWith('https://') ? url : ''); SFX.stamp(); toast('Stamped as BUILT'); } catch(err) { toast('Could not update'); } refresh(); }
+  if (dl && isOwner) { try { await BE.remove(dl.dataset.del); SFX.click(); } catch(err) { toast('Could not remove'); } refresh(); }
 });
 
 // pitch form
@@ -864,55 +973,54 @@ $('#pitch').addEventListener('submit', async e => {
   if ($('#website').value) return; // bot
   if (text.length < 8) { msg.textContent = 'Give the workshop a bit more to go on (8+ characters).'; msg.classList.add('err'); SFX.error(); return; }
   if (/(https?:|www\.|\.(com|net|org|io|gg|ly)\b)/i.test(text)) { msg.textContent = 'No links please. Just describe the machine.'; msg.classList.add('err'); SFX.error(); return; }
-  if (!db || !uid || canWrite === false) { msg.textContent = 'The workshop inbox is closed right now. Try again soon!'; msg.classList.add('err'); SFX.error(); return; }
+  if (!BE || canWrite === false) { msg.textContent = 'The workshop inbox is closed right now. Try again soon!'; msg.classList.add('err'); SFX.error(); return; }
   $('#send').disabled = true;
   try {
-    const ref = db.doc('pitches/' + uid); let items = [];
-    try { const s = await ref.get(); if (s.exists && Array.isArray(s.data().items)) items = s.data().items.slice(-4); } catch(_) {}
-    items.push({text, field, ts: Date.now()});
-    await ref.set({items});
+    await BE.pitch(text, field);
     idea.value = ''; idea.dispatchEvent(new Event('input'));
     msg.textContent = 'Ticket stamped and sent! It goes on the board once it has been checked.'; msg.classList.add('ok'); SFX.stamp(); boltBurst(10, innerWidth / 2, innerHeight / 2);
   } catch (err) {
-    if (err && err.code === 'invalid_argument') readOnly('Read-only for now: voting and pitches open up soon.');
-    msg.textContent = 'Could not send that pitch. Try again in a moment.'; msg.classList.add('err'); SFX.error();
+    if (/too many pitches/i.test(errMsg(err))) msg.textContent = "That's 5 pitches today. Come back tomorrow!";
+    else { if (err && err.code === 'invalid_argument') readOnly('Read-only for now: voting and pitches open up soon.'); msg.textContent = 'Could not send that pitch. Try again in a moment.'; }
+    msg.classList.add('err'); SFX.error();
   }
   $('#send').disabled = canWrite === false;
+  refresh();
 });
 
 // owner moderation
-let pitchDocs = [];
-function renderPitches(){
-  const rows = []; pitchDocs.forEach(d => (d.items || []).forEach((it, i) => rows.push({doc: d.id, i, ...it})));
-  rows.sort((a, b) => (b.ts || 0) - (a.ts || 0));
-  $('#pitches').innerHTML = rows.length ? rows.map(r => `<div class="pp"><div><span class="chip">${esc((FIELD_NAME[r.field] || 'Other').toUpperCase())}</span> ${esc(r.text)}</div>
-    <button data-ok="${esc(r.doc)}|${r.i}">Approve</button><button class="x" data-no="${esc(r.doc)}|${r.i}">Discard</button></div>`).join('') : '<p class="fact">No new pitches. All quiet in the inbox.</p>';
-}
 $('#pitches').addEventListener('click', async e => {
-  const ok = e.target.closest('[data-ok]'), no = e.target.closest('[data-no]'); const b = ok || no; if (!b || !isOwner) return;
-  const [docId, idx] = (ok ? ok.dataset.ok : no.dataset.no).split('|'); const d = pitchDocs.find(x => x.id === docId); if (!d) return;
-  const it = d.items[+idx]; const rest = d.items.filter((_, j) => j !== +idx);
-  try {
-    if (ok) await db.collection('ideas').add({text: String(it.text).slice(0, 140), field: FIELD_NAME[it.field] ? it.field : 'other', status: 'live', ts: Date.now()});
-    await db.doc('pitches/' + docId).set({items: rest}); SFX[ok ? 'stamp' : 'click'](); toast(ok ? 'Pinned to the board' : 'Discarded');
-  } catch(err) { toast('Could not update that pitch'); }
+  const ok = e.target.closest('[data-ok]'), no = e.target.closest('[data-no]'); if (!(ok || no) || !isOwner) return;
+  try { if (ok) await BE.approve(ok.dataset.ok); else await BE.discard(no.dataset.no); SFX[ok ? 'stamp' : 'click'](); toast(ok ? 'Pinned to the board' : 'Discarded'); }
+  catch(err) { toast('Could not update that pitch'); }
+  refresh();
 });
 
-// connect to db
+// owner login (Supabase only)
+const ownerDlg = $('#ownerDlg');
+function syncOwnerBtn(){ const b = $('#ownerBtn'); b.hidden = BE !== SupaBE; b.textContent = isOwner ? 'Owner: sign out' : 'Workshop login'; }
+$('#ownerBtn').addEventListener('click', async () => {
+  if (isOwner) { await SupaBE.logout(); isOwner = false; await refresh(); syncOwnerBtn(); toast('Signed out'); return; }
+  ownerDlg.hidden = false; $('#ownerEmail').value = CONFIG.ownerEmail; $('#ownerPw').focus();
+});
+$('#ownerCancel').addEventListener('click', () => { ownerDlg.hidden = true; $('#ownerMsg').textContent = ''; });
+$('#ownerForm').addEventListener('submit', async e => {
+  e.preventDefault(); const m = $('#ownerMsg'); m.textContent = 'Signing in...';
+  try { await SupaBE.login($('#ownerEmail').value.trim(), $('#ownerPw').value); $('#ownerPw').value = ''; await refresh();
+    if (isOwner) { ownerDlg.hidden = true; m.textContent = ''; toast('Welcome back to the workshop'); SFX.coin(); $('#adminbox').scrollIntoView({block: 'center'}); }
+    else m.textContent = 'Signed in, but that account is not the owner.'; }
+  catch(err) { m.textContent = 'Could not sign in. Check the email and password.'; SFX.error(); }
+  syncOwnerBtn();
+});
+
+// connect: Supabase first, then the Claude database, else read-only
 (async () => {
-  const note = $('#boardNote');
-  let user = null;
-  try { [db, user] = await Promise.all([claude.use('db'), claude.use('user')]); } catch(e) { db = null; }
-  if (!db) { live = true; note.hidden = false; note.textContent = 'The live board is offline in this view. The planned episodes are on the cartridge shelf below.'; $('#send').disabled = true; canWrite = false; render(); return; }
-  try { uid = user ? await user.id() : null; isOwner = user ? !!(await user.isOwner()) : false; const cw = user ? await user.can('data.write') : null; if (cw === false) canWrite = false; } catch(e) {}
-  if (canWrite === false || !uid) { note.hidden = false; note.textContent = 'You can browse the board. Bolting and pitching open up soon.'; $('#send').disabled = true; canWrite = false; }
-  const timer = setTimeout(() => { if (!live) { note.hidden = false; note.textContent = "Can't reach the board right now. It may be out of date."; } }, 10000);
-  db.collection('ideas').onSnapshot(s => { live = true; if (!s.metadata.fromCache) clearTimeout(timer);
-    ideas = s.docs.map(d => ({id: d.id, ...d.data()})).filter(x => typeof x.text === 'string'); render(); },
-    () => { clearTimeout(timer); live = true; note.hidden = false; note.textContent = "Can't reach the board right now."; render(); });
-  db.collection('votes').onSnapshot(s => { votes = {}; s.docs.forEach(d => { const p = d.data().picks; if (Array.isArray(p)) votes[d.id] = p.filter(x => typeof x === 'string').slice(0, MAXV); });
-    if (uid && !writing) myPicks = votes[uid] || []; render(); }, () => {});
-  if (isOwner) { $('#adminbox').hidden = false; db.collection('pitches').onSnapshot(s => { pitchDocs = s.docs.map(d => ({id: d.id, items: Array.isArray(d.data().items) ? d.data().items : []})); renderPitches(); }, () => {}); }
+  try { if (await SupaBE.init()) BE = SupaBE; } catch(e) {}
+  if (!BE) { try { if (await ClaudeBE.init()) BE = ClaudeBE; } catch(e) {} }
+  if (!BE) { live = true; canWrite = false; note('The live board is offline right now. The planned episodes are on the cartridge shelf below.'); $('#send').disabled = true; render(); syncOwnerBtn(); return; }
+  if (canWrite === false) { const ro = BE === SupaBE ? 'You can browse the board. Bolting and pitching are switched off right now.' : 'You can browse the board. Bolting and pitching open up soon.'; $('#boardNote').dataset.ro = ro; note(ro); $('#send').disabled = true; }
+  await refresh(); syncOwnerBtn();
+  if (BE === SupaBE) setInterval(() => { if (!document.hidden && !busy) refresh(); }, 15000);
 })();
 render();
 
