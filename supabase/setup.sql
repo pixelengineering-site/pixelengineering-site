@@ -39,6 +39,14 @@ create table if not exists public.pitches (
   created_at timestamptz not null default now()
 );
 
+-- ---------- API access (needed if "grant API access automatically" was off) ----------
+grant usage on schema public to anon, authenticated;
+grant select on public.ideas to anon, authenticated;
+grant insert, update, delete on public.ideas to authenticated;
+grant select, insert, delete on public.votes to authenticated;
+grant select, insert, delete on public.pitches to authenticated;
+grant execute on function public.is_owner() to anon, authenticated;
+
 -- ---------- row level security ----------
 alter table public.ideas   enable row level security;
 alter table public.votes   enable row level security;
