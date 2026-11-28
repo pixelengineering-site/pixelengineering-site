@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PIXELENGINEERING</title>
+<link rel="icon" type="image/png" href="{{ICON}}">
+<meta name="description" content="Real engineering, explained in 8-bit. Pixel-art explainers on engines, jets, reactors, bridges and code.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=VT323&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a grimy workshop that loves explaining machines; playful, never slick.
+   IDEA: the site is a working engineering yard: steel signs, job tickets, cartridges, a test-bench engine.
+   PICTURE: the pixel industrial yard at dusk (live smoke, lamps), and a V8 on a test bench you can rev.
+   COLOUR and TYPE: soot/iron/gunmetal ground, hazard yellow lead, patina green support, rust accent. Silkscreen titles, VT323 body.
+   LAYOUT: full-bleed scene hero with a riveted sign, then bench, job board, cartridge shelf, follow, contact. */
+:root{color-scheme:dark;
+  --soot:#110f0e;--iron:#262420;--gun:#383631;--gun2:#4a4842;--steel:#706e65;--steel2:#969388;
+  --rust:#7a3818;--rust2:#b05622;--haz:#eab01e;--hazdk:#b27c0e;--gold:#ffda68;--teal:#60a688;--teal2:#2e5e4e;
+  --paint:#e2d8c2;--glow:#ff9632;--oil:#2c2218;--smog:#5c4632;
+  --bg:var(--iron);--ink:var(--paint);
+  --hd:'Silkscreen',ui-monospace,monospace;--bd:'VT323',ui-monospace,monospace}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--soot);color:var(--ink);font:21px/1.35 var(--bd);overflow-x:clip;
+  cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' shape-rendering='crispEdges'%3E%3Cpath d='M2 2h4v2h2v2h2v2h2v2h2v2h2v2h-2v2h-2v-2h-2v-2h-2v-2h-2v-2h-2v-2h-2v-2H2z' fill='%23eab01e' stroke='%23110f0e' stroke-width='1'/%3E%3C/svg%3E") 2 2,auto}
+img,canvas{image-rendering:pixelated;image-rendering:crisp-edges}
+a{color:var(--haz)}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.hd{font-family:var(--hd);font-weight:700;letter-spacing:0;line-height:1.05}
+.band{padding:clamp(40px,6vw,88px) max(5vw,16px);position:relative}
+.wrap{max-width:1180px;margin:0 auto}
+.plate{background:var(--gun);border:2px solid var(--soot);box-shadow:inset 2px 2px 0 var(--gun2),inset -2px -2px 0 var(--iron),4px 4px 0 var(--soot);position:relative}
+.rivets::before,.rivets::after{content:"";position:absolute;top:6px;width:6px;height:6px;background:var(--steel2);box-shadow:2px 2px 0 var(--iron),0 calc(100% - 0px) 0 0 transparent}
+.rivets::before{left:6px}.rivets::after{right:6px}
+.hazard{height:10px;background:repeating-linear-gradient(-45deg,var(--haz) 0 10px,var(--soot) 10px 20px)}
+.btn{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:10px 18px;border:2px solid var(--soot);background:var(--haz);color:var(--soot);
+  font-family:var(--hd);font-size:15px;text-decoration:none;box-shadow:inset -3px -3px 0 var(--hazdk),inset 3px 3px 0 var(--gold),4px 4px 0 var(--soot);transition:transform .06s steps(2)}
+.btn:hover{transform:translate(-1px,-1px);box-shadow:inset -3px -3px 0 var(--hazdk),inset 3px 3px 0 var(--gold),5px 5px 0 var(--soot)}
+.btn:active,.btn.down{transform:translate(3px,3px);box-shadow:inset -3px -3px 0 var(--hazdk),inset 3px 3px 0 var(--gold),1px 1px 0 var(--soot)}
+.btn.alt{background:var(--gun2);color:var(--paint);box-shadow:inset -3px -3px 0 var(--gun),inset 3px 3px 0 var(--steel),4px 4px 0 var(--soot)}
+.btn.teal{background:var(--teal);box-shadow:inset -3px -3px 0 var(--teal2),inset 3px 3px 0 #8fd0b4,4px 4px 0 var(--soot)}
+.btn[disabled]{filter:grayscale(1) brightness(.7);cursor:not-allowed}
+h2.hd{font-size:clamp(28px,4.4vw,46px);margin:0 0 8px;color:var(--haz);text-shadow:3px 3px 0 var(--soot)}
+.lede{color:var(--steel2);max-width:62ch;margin:0 0 28px}
+.chip{font-family:var(--hd);font-size:11px;padding:3px 7px;border:2px solid var(--soot);background:var(--steel);color:var(--soot);white-space:nowrap}
+
+/* boot */
+#boot{position:fixed;inset:0;z-index:100;background:var(--soot);display:grid;place-items:center;padding:20px}
+#boot .scr{width:min(620px,100%);border:3px solid var(--gun2);background:#0b0a09;padding:22px;box-shadow:0 0 0 6px var(--soot),0 0 60px #eab01e22 inset}
+#boot pre{margin:0 0 16px;color:var(--haz);font:22px/1.3 var(--bd);white-space:pre-wrap;min-height:9em}
+#boot .row{display:flex;gap:12px;flex-wrap:wrap}
+#boot.gone{opacity:0;pointer-events:none;transition:opacity .35s steps(4)}
+.blink{animation:blink 1s steps(1) infinite}@keyframes blink{50%{opacity:0}}
+
+/* header */
+header{position:sticky;top:0;z-index:50;background:var(--gun);border-bottom:2px solid var(--soot)}
+header .in{display:flex;align-items:center;gap:14px;padding:8px max(3vw,12px);flex-wrap:wrap}
+header .logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--paint)}
+header .logo img{width:40px;height:40px;border:2px solid var(--soot)}
+header .logo b{font-family:var(--hd);font-size:15px}
+header .logo b i{font-style:normal;color:var(--teal)}header .logo b span{color:var(--haz)}
+header nav{display:flex;gap:4px;flex-wrap:wrap;margin-left:auto}
+header nav a{font-family:var(--hd);font-size:13px;color:var(--paint);text-decoration:none;padding:10px 10px;min-height:44px;display:flex;align-items:center}
+header nav a:hover{background:var(--iron);color:var(--haz)}
+#sfx{min-height:40px;padding:6px 12px;font-size:12px}
+@media(max-width:700px){header .logo b{display:none}header .in{flex-wrap:nowrap;gap:8px}header nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}header nav a{font-size:11px;padding:8px 6px;white-space:nowrap}#sfx{padding:6px 8px;font-size:10px;flex:none}}
+@media(max-width:520px){#adminbox .pp{grid-template-columns:1fr 1fr}#adminbox .pp>div{grid-column:1/-1}}
+
+/* hero */
+#hero{position:relative;height:min(86vh,820px);min-height:520px;overflow:hidden;background:var(--soot)}
+#stage{position:absolute;left:0;top:0;width:512px;height:288px;transform-origin:0 0}
+#stage img,#stage canvas{position:absolute;inset:0;width:512px;height:288px}
+.sign{position:absolute;left:50%;top:clamp(70px,16%,150px);transform:translateX(-50%);width:min(860px,92vw);padding:30px clamp(16px,3vw,36px) 26px;text-align:center}
+.sign .hazard{position:absolute;left:0;right:0;top:12px;height:8px}
+.sign h1{margin:12px 0 6px;font-size:64px;text-shadow:4px 4px 0 var(--soot);white-space:nowrap;line-height:1.05}
+.sign h1.stack i,.sign h1.stack span{display:block}
+.sign h1 i{font-style:normal;color:var(--teal)}.sign h1 span{color:var(--haz)}
+.sign p{margin:0 0 20px;font-size:clamp(20px,2.4vw,26px)}
+.sign .row{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+.drip{position:absolute;top:22px;width:2px;background:var(--rust)}
+.scrollcue{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);font-family:var(--hd);font-size:12px;color:var(--paint);text-shadow:2px 2px 0 var(--soot)}
+
+/* bench */
+#bench{background:var(--iron)}
+.benchgrid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;align-items:stretch}
+@media(max-width:860px){.benchgrid{grid-template-columns:minmax(0,1fr)}}
+.bay{padding:16px;display:flex;flex-direction:column;gap:12px}
+.bay canvas{width:100%;aspect-ratio:4/3;display:block;background:#1a1816;border:2px solid var(--soot)}
+.hud{padding:18px;display:grid;gap:16px;align-content:start}
+.gaugebox{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+#gauge{width:180px;height:180px}
+.rpm{font-family:var(--hd);font-size:44px;color:var(--haz);line-height:1}
+.rpm small{display:block;font-size:13px;color:var(--steel2);margin-top:6px}
+.limiter{font-family:var(--hd);font-size:13px;color:var(--soot);background:var(--rust2);padding:4px 8px;visibility:hidden}
+.limiter.on{visibility:visible;animation:blink .2s steps(1) infinite}
+.banks{display:grid;grid-template-columns:auto repeat(4,1fr);gap:6px;align-items:center;font-family:var(--hd);font-size:12px}
+.cyl{height:30px;border:2px solid var(--soot);background:var(--iron);display:grid;place-items:center;color:var(--steel)}
+.cyl.f{background:var(--glow);color:var(--soot);box-shadow:0 0 12px var(--glow)}
+.order{display:flex;gap:4px;flex-wrap:wrap}
+.order b{font-family:var(--hd);font-size:14px;width:32px;height:32px;display:grid;place-items:center;border:2px solid var(--soot);background:var(--gun2)}
+.order b.f{background:var(--haz);color:var(--soot)}
+#rev{width:100%;justify-content:center;min-height:64px;font-size:20px;user-select:none;-webkit-user-select:none;touch-action:none}
+.fact{color:var(--steel2);font-size:20px;margin:0}
+.fact b{color:var(--paint);font-weight:400}
+
+/* ideas */
+#ideas{background:var(--soot)}
+.board{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:900px){.board{grid-template-columns:minmax(0,1fr)}}
+.boardtop{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.tabs{display:flex;gap:6px}
+.tabs button{font-family:var(--hd);font-size:12px;min-height:44px;padding:8px 14px;background:var(--gun);border:2px solid var(--soot);color:var(--paint)}
+.tabs button[aria-selected=true]{background:var(--haz);color:var(--soot)}
+.bolts{display:flex;align-items:center;gap:8px;font-family:var(--hd);font-size:12px;color:var(--steel2)}
+.bolt{width:22px;height:22px;display:inline-block}
+.bolt.used{opacity:.25}
+#list{list-style:none;margin:0;padding:0;display:grid;gap:12px;position:relative}
+.ticket{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 16px 14px 14px;background:var(--paint);color:var(--soot);border:2px solid var(--soot);box-shadow:4px 4px 0 var(--gun);position:relative}
+.ticket::after{content:"";position:absolute;right:0;top:0;bottom:0;width:6px;background:repeating-linear-gradient(var(--paint) 0 6px,var(--soot) 6px 12px);opacity:.15}
+.ticket .rank{font-family:var(--hd);font-size:26px;text-align:center;color:var(--rust)}
+.ticket p{margin:4px 0 0;font-size:22px;line-height:1.15;overflow-wrap:anywhere}
+.ticket .meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ticket .votes{font-family:var(--hd);font-size:12px;color:var(--gun2)}
+.vbtn{min-width:96px;justify-content:center;font-size:12px}
+.vbtn.on{background:var(--teal);box-shadow:inset -3px -3px 0 var(--teal2),inset 3px 3px 0 #8fd0b4,4px 4px 0 var(--soot)}
+.ticket.done{background:#cfc6ae}
+.stamp{font-family:var(--hd);font-size:13px;color:var(--teal2);border:3px solid var(--teal2);padding:4px 8px;transform:rotate(-8deg)}
+.ticket .own{display:flex;gap:6px;flex-wrap:wrap;grid-column:1/-1}
+.ticket .own button{font-family:var(--hd);font-size:11px;min-height:36px;padding:4px 8px;background:var(--gun);color:var(--paint);border:2px solid var(--soot)}
+.ticket .own input{font:18px var(--bd);min-height:36px;border:2px solid var(--soot);padding:2px 6px;flex:1;min-width:160px;background:#fff8e8;color:var(--soot)}
+@media(max-width:520px){.ticket{grid-template-columns:40px minmax(0,1fr)}.ticket .rank{font-size:18px}.vbtn{grid-column:1/-1}}
+.note{font-size:19px;color:var(--steel2);padding:12px 14px;border:2px dashed var(--gun2);margin:0 0 12px}
+.empty{padding:24px;text-align:center;color:var(--steel2);border:2px dashed var(--gun2)}
+form.pitch{padding:22px 18px 18px;display:grid;gap:14px}
+form.pitch h3{margin:6px 0 0;font-size:20px;color:var(--paint)}
+.fields{display:flex;gap:6px;flex-wrap:wrap}
+.fields label{position:relative}
+.fields input{position:absolute;opacity:0;inset:0}
+.fields span{display:inline-flex;align-items:center;min-height:40px;padding:4px 10px;font-family:var(--hd);font-size:11px;border:2px solid var(--soot);background:var(--iron);color:var(--steel2)}
+.fields input:checked+span{background:var(--haz);color:var(--soot)}
+.fields input:focus-visible+span{outline:3px solid var(--teal)}
+textarea{width:100%;min-height:110px;resize:vertical;background:#0f0e0c;border:2px solid var(--soot);color:var(--haz);padding:10px;font-size:22px;line-height:1.2}
+.press{display:flex;align-items:center;gap:10px;font-family:var(--hd);font-size:11px;color:var(--steel2)}
+.press .bar{flex:1;height:12px;background:var(--iron);border:2px solid var(--soot)}
+.press .bar i{display:block;height:100%;width:0;background:var(--teal);transition:width .1s steps(3)}
+.press .bar i.hot{background:var(--rust2)}
+.formmsg{min-height:1.4em;margin:0;font-size:20px}
+.formmsg.ok{color:var(--teal)}.formmsg.err{color:var(--rust2)}
+.hp{position:absolute;left:-9999px}
+#adminbox{margin-top:18px;padding:16px}
+#adminbox h3{margin:6px 0 10px;font-size:16px;color:var(--haz)}
+#adminbox .pp{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:8px 0;border-top:2px solid var(--iron)}
+#adminbox .pp button{font-family:var(--hd);font-size:11px;min-height:36px;padding:4px 8px;border:2px solid var(--soot);background:var(--haz);color:var(--soot)}
+#adminbox .pp button.x{background:var(--gun2);color:var(--paint)}
+
+/* library */
+#library{background:var(--iron)}
+.shelf{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:28px;align-items:start}
+@media(max-width:860px){.shelf{grid-template-columns:minmax(0,1fr)}}
+.carts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media(max-width:420px){.carts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.cart{background:var(--gun2);border:2px solid var(--soot);padding:10px 10px 14px;text-align:center;box-shadow:inset 3px 3px 0 var(--steel),inset -3px -3px 0 var(--gun),4px 4px 0 var(--soot);transition:transform .1s steps(2);position:relative}
+.cart::before{content:"";position:absolute;left:18%;right:18%;top:-8px;height:8px;background:var(--gun);border:2px solid var(--soot);border-bottom:0}
+.cart:hover{transform:translateY(-4px)}
+.cart.in{transform:translateY(8px);opacity:.45}
+.cart .lbl{background:var(--paint);color:var(--soot);border:2px solid var(--soot);padding:10px 4px 6px;display:grid;justify-items:center;gap:6px}
+.cart img{width:72px;height:72px;display:block}
+@media(max-width:420px){.cart img{width:60px;height:60px}}
+.cart b{font-family:var(--hd);font-size:11px;line-height:1.1}
+.console{padding:18px}
+.screen{background:#0b0a09;border:3px solid var(--soot);min-height:300px;padding:16px;color:var(--haz);position:relative;overflow:hidden}
+.screen::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(transparent 0 3px,#0006 3px 4px);pointer-events:none}
+.screen h3{margin:0 0 4px;font-size:18px;color:var(--teal)}
+.screen ol{margin:12px 0 16px;padding-left:0;list-style:none;display:grid;gap:8px}
+.screen li{display:flex;justify-content:space-between;gap:12px;font-size:21px;color:var(--paint)}
+.screen li span{color:var(--steel);font-size:17px;white-space:nowrap}
+.slot{height:16px;margin:12px auto 0;width:60%;background:var(--soot);border:2px solid var(--gun2)}
+
+/* follow + contact */
+#follow{background:var(--soot)}
+.cabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+@media(max-width:760px){.cabs{grid-template-columns:minmax(0,1fr)}}
+.cab{display:grid;gap:12px;justify-items:center;text-align:center;padding:26px 16px 20px;text-decoration:none;color:var(--paint);transition:transform .08s steps(2)}
+.cab:hover{transform:translateY(-4px)}
+.cab:active{transform:translateY(3px)}
+.cab svg{width:72px;height:72px}
+.cab b{font-family:var(--hd);font-size:18px}
+.cab span{color:var(--steel2)}
+#donate{background:var(--soot)}
+.tipgrid{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:32px;align-items:center}
+@media(max-width:760px){.tipgrid{grid-template-columns:minmax(0,1fr)}.tipgrid>.reveal:last-child{order:-1}}
+.jar{padding:22px 18px 18px;display:grid;gap:14px}
+#pump{width:100%;max-width:360px;aspect-ratio:1;justify-self:center;display:block}
+.meter{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:end}
+.lab{display:block;font-family:var(--hd);font-size:10px;color:var(--steel2);margin-bottom:4px}
+.digits{display:flex;gap:3px}
+.digits .d{width:26px;height:36px;overflow:hidden;background:#0b0a09;border:2px solid var(--soot);box-shadow:inset 0 0 0 2px var(--gun)}
+.digits .d.dot{width:10px;background:none;border:0;box-shadow:none;display:flex;align-items:flex-end;justify-content:center;color:var(--haz);font-size:28px;line-height:1}
+.digits .strip{display:flex;flex-direction:column;transition:transform .12s steps(3)}
+.digits .strip b{height:32px;display:grid;place-items:center;font:400 30px/1 var(--bd);color:var(--haz)}
+.segs{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;height:36px}
+.segs i{background:var(--iron);border:2px solid var(--soot)}
+.segs i.on{background:var(--haz);box-shadow:inset -2px -2px 0 var(--hazdk)}
+.segs.full i.on{background:var(--teal);box-shadow:inset -2px -2px 0 var(--teal2)}
+.pstat{margin:0;min-height:1.4em;font-size:20px;color:var(--steel2);text-align:center}
+.pstat.full{color:var(--teal)}
+#pumpBtn{width:100%;justify-content:center;min-height:60px;font-size:18px;user-select:none;-webkit-user-select:none;touch-action:none}
+#tipbtn .btn.glow{animation:glow .5s steps(2) 8}
+@keyframes glow{50%{box-shadow:inset -3px -3px 0 var(--hazdk),inset 3px 3px 0 var(--gold),0 0 0 4px var(--soot),0 0 24px var(--haz)}}
+#contact{background:var(--iron)}
+.contact{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:center}
+@media(max-width:760px){.contact{grid-template-columns:minmax(0,1fr)}}
+.mail{padding:22px;display:grid;gap:14px}
+.mail code{font-family:var(--bd);font-size:clamp(17px,1.9vw,24px);color:var(--haz);overflow-wrap:normal;word-break:normal}
+.mail ul{margin:0;padding-left:20px;color:var(--steel2)}
+footer{background:var(--soot);padding:28px max(5vw,16px) 40px;color:var(--steel);display:flex;gap:16px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+footer img{width:48px;height:48px;border:2px solid var(--gun2)}
+footer .k{font-family:var(--hd);font-size:11px;color:var(--gun2)}
+
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,220%);visibility:hidden;z-index:90;background:var(--haz);color:var(--soot);font-family:var(--hd);font-size:14px;padding:12px 18px;border:2px solid var(--soot);box-shadow:4px 4px 0 var(--soot);transition:transform .25s steps(4);max-width:92vw;text-align:center}
+#toast.on{transform:translate(-50%,0);visibility:visible}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:80;width:100%;height:100%}
+.reveal{opacity:0;transform:translateY(24px);transition:opacity .5s steps(5),transform .5s steps(5)}
+.reveal.vis{opacity:1;transform:none}
+body.overdrive .plate{animation:shake .12s steps(2) infinite}
+@keyframes shake{50%{transform:translate(1px,-1px)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}.reveal{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+
+<div id="boot" role="dialog" aria-label="Start screen">
+  <div class="scr">
+    <pre id="bootlog" aria-live="polite"></pre>
+    <div class="row" id="bootbtns" hidden>
+      <button class="btn" id="startSound">&#9654; Press start</button>
+      <button class="btn alt" id="startMute">Start muted</button>
+    </div>
+  </div>
+</div>
+
+<header>
+  <div class="in">
+    <a class="logo" href="#hero"><img src="{{ICON}}" alt=""><b><i>PIXEL</i><span>ENGINEERING</span></b></a>
+    <nav aria-label="Sections">
+      <a href="#bench">Bench</a><a href="#ideas">Ideas</a><a href="#library">Library</a><a href="#follow">Follow</a><a href="#donate">Donate</a><a href="#contact">Contact</a>
+    </nav>
+    <button class="btn alt" id="sfx" aria-pressed="false">SFX: OFF</button>
+  </div>
+  <div class="hazard"></div>
+</header>
+
+<main>
+<section id="hero" aria-label="Welcome">
+  <div id="stage"><img src="{{SCENE}}" alt="Pixel-art industrial yard at dusk: a truss bridge, a tower crane, a smoking factory, cooling towers and a rocket on its launch tower"><canvas id="sky" width="512" height="288"></canvas></div>
+  <div class="sign plate rivets">
+    <div class="hazard"></div>
+    <h1 class="hd"><i>PIXEL</i><span>ENGINEERING</span></h1>
+    <p>How things work, one pixel at a time. Real engineering, explained in 8-bit.</p>
+    <div class="row">
+      <a class="btn" id="watchBtn" href="#follow">&#9654; Watch</a>
+      <a class="btn teal" href="#ideas">Suggest a video</a>
+      <a class="btn alt" href="#bench">Rev the engine</a>
+    </div>
+  </div>
+  <div class="scrollcue blink">&#9660; scroll</div>
+</section>
+
+<section id="bench" class="band">
+  <div class="wrap">
+    <h2 class="hd reveal">Test bench</h2>
+    <p class="lede reveal">This V8 is idling on the bench. Hold the throttle and watch the cylinders fire in order. Turn on SFX to hear it burble.</p>
+    <div class="benchgrid">
+      <div class="bay plate rivets reveal">
+        <canvas id="bay" width="160" height="120" aria-label="Pixel V8 engine on a test bench"></canvas>
+        <button class="btn" id="rev">HOLD TO REV</button>
+        <p class="fact" style="font-size:17px">Hold the button, or press and hold <b>SPACE</b> while the bench is on screen.</p>
+      </div>
+      <div class="hud plate rivets reveal">
+        <div class="gaugebox">
+          <canvas id="gauge" width="90" height="90" aria-hidden="true"></canvas>
+          <div><div class="rpm" id="rpmTxt">800<small>RPM</small></div><div class="limiter" id="lim">REV LIMITER</div></div>
+        </div>
+        <div class="banks" aria-label="Cylinders by bank">
+          <span>LEFT</span><div class="cyl" data-c="1">1</div><div class="cyl" data-c="3">3</div><div class="cyl" data-c="5">5</div><div class="cyl" data-c="7">7</div>
+          <span>RIGHT</span><div class="cyl" data-c="2">2</div><div class="cyl" data-c="4">4</div><div class="cyl" data-c="6">6</div><div class="cyl" data-c="8">8</div>
+        </div>
+        <div><div class="chip" style="display:inline-block;margin-bottom:8px">FIRING ORDER</div><div class="order" id="order"></div></div>
+        <p class="fact">This is the <b>1-8-4-3-6-5-7-2</b> order of GM's classic small-block V8. A cylinder fires every <b>90°</b> of crank rotation. Each bank, though, fires at uneven gaps of 270°, 180°, 90° and 180°. Those uneven pulses down each bank's exhaust are where the famous <b>V8 burble</b> comes from.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="ideas" class="band">
+  <div class="wrap">
+    <h2 class="hd reveal">Job board</h2>
+    <p class="lede reveal">Pick what gets built next. You get <b style="color:var(--paint);font-weight:400">three bolts</b>, so bolt them onto the jobs you want to see. The most-bolted jobs go to the front of the queue.</p>
+    <div class="board">
+      <div>
+        <div class="boardtop">
+          <div class="tabs" role="tablist" aria-label="Sort jobs">
+            <button role="tab" aria-selected="true" data-tab="top">Top</button>
+            <button role="tab" aria-selected="false" data-tab="new">New</button>
+            <button role="tab" aria-selected="false" data-tab="done">Built</button>
+          </div>
+          <div class="bolts" id="bolts" aria-live="polite"></div>
+        </div>
+        <p class="note" id="boardNote" hidden></p>
+        <ul id="list" aria-live="polite"></ul>
+      </div>
+      <div>
+        <form class="pitch plate rivets reveal" id="pitch" novalidate>
+          <h3 class="hd">Pitch a machine</h3>
+          <div class="fields" id="fields" role="radiogroup" aria-label="Field"></div>
+          <label for="idea" class="chip" style="justify-self:start">YOUR IDEA</label>
+          <textarea id="idea" maxlength="140" placeholder="How does a helicopter fly backwards?" aria-describedby="press"></textarea>
+          <input class="hp" type="text" id="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <div class="press" id="press"><span>PRESSURE</span><div class="bar"><i id="pbar"></i></div><span id="pcount">0/140</span></div>
+          <button class="btn" type="submit" id="send">Send to workshop</button>
+          <p class="formmsg" id="formmsg" role="status"></p>
+          <p class="fact" style="font-size:17px;margin:0">Keep it clean, with no links. Every pitch gets checked before it goes on the board.</p>
+        </form>
+        <div class="plate" id="adminbox" hidden>
+          <h3 class="hd">Owner: incoming pitches</h3>
+          <div id="pitches"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="library" class="band">
+  <div class="wrap">
+    <h2 class="hd reveal">Cartridge shelf</h2>
+    <p class="lede reveal">Every branch of engineering gets its own cartridge. Slot one in to see what's planned for it.</p>
+    <div class="shelf">
+      <div class="carts" id="carts"></div>
+      <div class="console plate rivets reveal">
+        <div class="screen" id="screen" aria-live="polite"></div>
+        <div class="slot"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="follow" class="band">
+  <div class="wrap">
+    <h2 class="hd reveal">Follow the workshop</h2>
+    <p class="lede reveal">New explainers land on all three. Pick your app.</p>
+    <div class="cabs" id="cabs"></div>
+  </div>
+</section>
+
+<section id="donate" class="band">
+  <div class="wrap tipgrid">
+    <div class="jar plate rivets reveal">
+      <canvas id="pump" width="120" height="120" aria-label="Pixel-art fuel pump with its hose running into a jerrycan"></canvas>
+      <div class="meter">
+        <div class="odo" aria-live="off"><span class="lab">LITRES</span><div class="digits" id="odo"></div></div>
+        <div class="tank"><span class="lab">TANK</span><div class="segs" id="segs"></div></div>
+      </div>
+      <p class="pstat" id="pstat" role="status">Nozzle ready.</p>
+      <button class="btn" id="pumpBtn">HOLD TO PUMP</button>
+    </div>
+    <div class="reveal">
+      <h2 class="hd">Fuel the workshop</h2>
+      <p class="lede">Every explainer is drawn, animated, scored and fact-checked by hand. If the channel taught you something, you can chip in to keep the engines running. It's always optional, and always appreciated.</p>
+      <div id="tipbtn"></div>
+      <p class="fact" style="font-size:17px;margin-top:14px">Donations go through PayPal, not this site, so your payment details stay with PayPal.</p>
+    </div>
+  </div>
+</section>
+
+<section id="contact" class="band">
+  <div class="wrap contact">
+    <div class="reveal">
+      <h2 class="hd">Collabs and business</h2>
+      <p class="lede" style="margin:0">Want a machine explained for your brand, museum or classroom, or want to team up? Send a message to the workshop.</p>
+    </div>
+    <div class="mail plate rivets reveal" id="mail"></div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div style="display:flex;gap:14px;align-items:center"><img src="{{ICON}}" alt="" id="footlogo"><div>&copy; 2026 PIXELENGINEERING<br>Built with way too much grease.</div></div>
+  <div class="k">&uarr;&uarr;&darr;&darr;&larr;&rarr;&larr;&rarr;BA</div>
+</footer>
+<div id="toast" role="status"></div>
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<script>
+{
+/* ======== CONFIG: edit these when your accounts are live ======== */
+const CONFIG = {
+  youtube:   'https://www.youtube.com/@officialpixelengineering',
+  tiktok:    'https://www.tiktok.com/@officialpixelengineering',
+  instagram: 'https://www.instagram.com/officialpixelengineering/',
+  handle:    '@officialpixelengineering',
+  email:     'officialpixelengineering@gmail.com',
+  donate:    'https://paypal.me/pixelengineering'
+};
+const ENGINE_SRC = '{{ENGINE}}';
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const store = { get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }, set(k,v){ try { localStorage.setItem(k,v); } catch(e){} } };
+const PAL = {soot:'#110f0e',iron:'#262420',gun:'#383631',gun2:'#4a4842',steel:'#706e65',steel2:'#969388',rust:'#7a3818',rust2:'#b05622',haz:'#eab01e',hazdk:'#b27c0e',gold:'#ffda68',teal:'#60a688',teal2:'#2e5e4e',paint:'#e2d8c2',glow:'#ff9632',oil:'#2c2218',smog:'#5c4632'};
+
+/* ---------- pixel icons (strings -> svg) ---------- */
+const PC = {y:PAL.haz,w:PAL.paint,d:PAL.soot,s:PAL.steel2,g:PAL.teal,r:PAL.rust2,o:PAL.glow,k:PAL.gun2};
+function pix(rows){
+  const h = rows.length, w = rows[0].length; let r = '';
+  rows.forEach((row, y) => [...row].forEach((ch, x) => { if (PC[ch]) r += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${PC[ch]}"/>`; }));
+  return `<svg viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`;
+}
+const ICONS = {
+  mech:['...y..y...','.yyyyyyyy.','.yy....yy.','yy..dd..yy','.y.d..d.y.','.y.d..d.y.','yy..dd..yy','.yy....yy.','.yyyyyyyy.','...y..y...'],
+  auto:['..........','...wwww...','..w.kk.w..','.yyyyyyyy.','yyyyyyyyyy','yyrrrrrryy','.dd....dd.','.dk....dk.','..........','..........'],
+  aero:['....k.....','....k.....','...kkk....','kkkkkkkkk.','.ykkkkky..','....k.....','....k.....','...kkk....','..........','..........'],
+  nuke:['..s.s.....','.s.s.s....','..s.s.....','..yyyy....','...yy.....','...yy.....','..yyyy....','.yyyyyy...','dddddddddd','..........'],
+  civil:['..y....y..','..yy..yy..','..y.yy.y..','..y....y..','wwwwwwwwww','..y....y..','..y....y..','..y....y..','dddddddddd','..........'],
+  code:['wwwwwwwwww','w........w','w.g......w','w..g.....w','w...g....w','w..g.....w','w.g..ggg.w','w........w','wwwwwwwwww','..........'],
+  play:['..........','.yyyyyyyy.','yyyyyyyyyy','yyyywyyyyy','yyyywwyyyy','yyyywwwyyy','yyyywwyyyy','yyyywyyyyy','yyyyyyyyyy','.yyyyyyyy.'],
+  note:['......gg..','.....g.g..','.....g..g.','.....g....','.....g....','.....g....','..ggggg...','.gggggg...','.ggggg....','..ggg.....'],
+  cam:['..........','...ww.....','wwwwwwwwww','w..wwww.ow','w.ww..ww.w','w.w.gg.w.w','w.ww..ww.w','w..wwww..w','wwwwwwwwww','..........'],
+  bolt:['..kkkk..','.kssssk.','kssddssk','ksdssdsk','ksdssdsk','kssddssk','.kssssk.','..kkkk..']
+};
+
+/* ---------- toast ---------- */
+let toastT;
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); }
+
+/* ---------- audio ---------- */
+let AC = null, master = null, soundOn = store.get('pe_sfx') === '1';
+function ensureAudio(){
+  if (AC) { if (AC.state === 'suspended') AC.resume().catch(()=>{}); return AC; }
+  try { AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); master.gain.value = 0.5; master.connect(AC.destination); } catch(e) { AC = null; }
+  return AC;
+}
+function tone(freq, dur = 0.08, type = 'square', vol = 0.15, slide = 0, when = 0){
+  if (!soundOn || !ensureAudio()) return;
+  const t = AC.currentTime + when, o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t); if (slide) o.frequency.linearRampToValueAtTime(freq + slide, t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02);
+}
+let noiseBuf = null, bangBuf = null;
+function buffers(){
+  if (bangBuf || !AC) return;
+  const sr = AC.sampleRate;
+  noiseBuf = AC.createBuffer(1, sr * 0.3, sr); const n = noiseBuf.getChannelData(0);
+  for (let i = 0; i < n.length; i++) n[i] = Math.random() * 2 - 1;
+  bangBuf = AC.createBuffer(1, Math.floor(sr * 0.03), sr); const b = bangBuf.getChannelData(0);
+  for (let i = 0; i < b.length; i++) { const t = i / sr, env = Math.exp(-t * 140);
+    const v = (Math.sin(2 * Math.PI * 62 * t) * 0.8 + (Math.random() * 2 - 1) * 0.5) * env; b[i] = Math.round(v * 8) / 8; }
+}
+function noise(dur = 0.1, vol = 0.2, hp = 800){
+  if (!soundOn || !ensureAudio()) return; buffers();
+  const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(), t = AC.currentTime;
+  s.buffer = noiseBuf; f.type = 'highpass'; f.frequency.value = hp; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t + dur);
+}
+const SFX = {
+  blip(){ tone(880, 0.05, 'square', 0.08); },
+  click(){ tone(440, 0.04, 'square', 0.08, -120); },
+  clank(){ noise(0.12, 0.25, 1800); tone(196, 0.12, 'square', 0.12, -60); tone(1244, 0.07, 'triangle', 0.07); },
+  coin(){ tone(988, 0.07, 'square', 0.1); tone(1319, 0.22, 'square', 0.1, 0, 0.07); },
+  error(){ tone(140, 0.18, 'sawtooth', 0.14); tone(110, 0.2, 'sawtooth', 0.14, 0, 0.12); },
+  start(){ [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.12, 'square', 0.1, 0, i * 0.08)); },
+  stamp(){ noise(0.08, 0.3, 300); tone(90, 0.12, 'square', 0.2, -40); },
+  cart(){ tone(300, 0.06, 'square', 0.1, 200); noise(0.06, 0.15, 2500); tone(660, 0.1, 'square', 0.08, 0, 0.12); tone(880, 0.14, 'square', 0.08, 0, 0.22); }
+};
+function setSound(on){
+  soundOn = on; store.set('pe_sfx', on ? '1' : '0');
+  const b = $('#sfx'); b.textContent = 'SFX: ' + (on ? 'ON' : 'OFF'); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  if (on) { ensureAudio(); buffers(); }
+}
+$('#sfx').addEventListener('click', () => { setSound(!soundOn); SFX.blip(); });
+document.addEventListener('pointerover', e => { if (e.target.closest && e.target.closest('.btn,.cart,.cab,nav a,.tabs button')) { if (soundOn && AC) tone(1320, 0.025, 'square', 0.03); } });
+
+/* ---------- boot ---------- */
+const BOOT = ['PIXELENGINEERING WORKSHOP OS v1.0', '', '> CHECKING OIL PRESSURE ..... OK', '> PRIMING FUEL PUMP ......... OK', '> WARMING UP PIXELS ......... OK', '> LOADING 8-BIT PHYSICS ..... OK', '', 'READY.'];
+function finishBoot(withSound){
+  setSound(withSound); if (withSound) SFX.start();
+  store.set('pe_booted', '1'); $('#boot').classList.add('gone'); setTimeout(() => $('#boot').remove(), 400);
+}
+{
+  const log = $('#bootlog'), quick = store.get('pe_booted') === '1' || reduce;
+  let i = 0, out = '';
+  const step = () => {
+    if (i >= BOOT.length) { $('#bootbtns').hidden = false; $('#startSound').focus(); return; }
+    out += BOOT[i++] + '\n'; log.textContent = out; setTimeout(step, quick ? 40 : 170);
+  };
+  step();
+  $('#startSound').addEventListener('click', () => finishBoot(true));
+  $('#startMute').addEventListener('click', () => finishBoot(false));
+  document.addEventListener('keydown', function k(e){ if (!$('#boot')) return document.removeEventListener('keydown', k); if (e.key === 'Escape') finishBoot(false); });
+}
+setSound(soundOn); // reflect stored state on the button
+
+/* ---------- fit the title on one line (stack PIXEL / ENGINEERING if too narrow) ---------- */
+const h1 = $('.sign h1');
+function fitTitle(){
+  h1.classList.remove('stack'); h1.style.fontSize = '100px';
+  const avail = h1.clientWidth, need = h1.scrollWidth;
+  let fs = Math.min(72, Math.floor(100 * avail / need));
+  if (fs < 26) { h1.classList.add('stack'); h1.style.fontSize = '100px'; fs = Math.min(56, Math.floor(100 * h1.clientWidth / h1.scrollWidth)); }
+  h1.style.fontSize = fs + 'px';
+}
+const roTitle = new ResizeObserver(fitTitle); roTitle.observe($('.sign'));
+document.fonts?.ready.then(fitTitle);
+fitTitle();
+
+/* ---------- hero stage: cover-fit + live sky ---------- */
+const hero = $('#hero'), stage = $('#stage'), sky = $('#sky'), sctx = sky.getContext('2d');
+let par = {x: 0, y: 0};
+function fitStage(){
+  const W = hero.clientWidth, H = hero.clientHeight, s = Math.max(W / 512, H / 288) * 1.04;
+  const ox = (W - 512 * s) / 2 + par.x * 6, oy = (H - 288 * s) + par.y * 4;
+  stage.style.transform = `translate(${ox}px,${oy}px) scale(${s})`;
+}
+const roHero = new ResizeObserver(fitStage); roHero.observe(hero);
+hero.addEventListener('pointermove', e => { const r = hero.getBoundingClientRect(); par.x = (e.clientX - r.left) / r.width - 0.5; par.y = (e.clientY - r.top) / r.height - 0.5; if (!reduce) fitStage(); });
+const EMIT = [ {x:253, y:134, c:['iron','oil','smog'], vx:.35, rate:.5}, {x:267, y:142, c:['iron','oil','smog'], vx:.35, rate:.45},
+  {x:354, y:136, c:['steel2','steel','gun2'], vx:.12, rate:.55}, {x:388, y:148, c:['steel2','steel','gun2'], vx:.12, rate:.5} ];
+const parts = [];
+let skyT = 0, heroVisible = true;
+new IntersectionObserver(es => heroVisible = es[0].isIntersecting).observe(hero);
+function drawSky(){
+  if (!heroVisible) return;
+  skyT++;
+  sctx.clearRect(0, 0, 512, 288);
+  for (const e of EMIT) if (Math.random() < e.rate) parts.push({x: e.x + Math.random() * 3, y: e.y, vx: e.vx + Math.random() * .2, vy: -.25 - Math.random() * .25, life: 0, max: 120 + Math.random() * 90, c: e.c, s: 1});
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const p = parts[i]; p.life++; p.x += p.vx; p.y += p.vy; p.vy *= .995; p.s = 1 + Math.floor(p.life / 40);
+    if (p.life > p.max) { parts.splice(i, 1); continue; }
+    if ((Math.floor(p.x) + Math.floor(p.y)) % 2 && p.life > p.max * .6) continue; // dither fade
+    sctx.fillStyle = PAL[p.c[Math.min(2, Math.floor(p.life / p.max * 3))]];
+    sctx.fillRect(Math.floor(p.x), Math.floor(p.y), p.s, p.s);
+  }
+  // warning lamps
+  if (skyT % 60 < 30) { sctx.fillStyle = PAL.rust2; sctx.fillRect(198, 81, 2, 2); sctx.fillRect(433, 103, 2, 2); }
+  else { sctx.fillStyle = '#ff5a2a'; sctx.fillRect(198, 81, 1, 1); sctx.fillRect(433, 103, 1, 1); }
+  // window flicker
+  if (skyT % 7 === 0) { sctx.fillStyle = PAL.glow; sctx.fillRect(226 + Math.floor(Math.random() * 12) * 6, 182 + Math.floor(Math.random() * 3) * 5, 2, 1); }
+}
+
+/* ---------- engine bench ---------- */
+const bay = $('#bay'), bctx = bay.getContext('2d'), gauge = $('#gauge'), gctx = gauge.getContext('2d');
+const engImg = new Image(); engImg.src = ENGINE_SRC;
+const ORDER = [1, 8, 4, 3, 6, 5, 7, 2];
+$('#order').innerHTML = ORDER.map(n => `<b data-o="${n}">${n}</b>`).join('');
+const cylEls = Object.fromEntries($$('.cyl').map(el => [el.dataset.c, el]));
+const ordEls = $$('#order b');
+let rpm = 800, throttle = 0, crank = 0, lastFire = -1, limiterHit = 0, benchVisible = false, overdrive = false;
+const bparts = [];
+new IntersectionObserver(es => { benchVisible = es[0].isIntersecting; if (!benchVisible) throttle = 0; }, {threshold: .25}).observe($('#bench'));
+const revBtn = $('#rev');
+const on = () => { throttle = 1; revBtn.classList.add('down'); ensureAudio(); };
+const off = () => { throttle = 0; revBtn.classList.remove('down'); };
+revBtn.addEventListener('pointerdown', e => { e.preventDefault(); revBtn.setPointerCapture?.(e.pointerId); on(); });
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => revBtn.addEventListener(ev, off));
+revBtn.addEventListener('keydown', e => { if (e.key === 'Enter') on(); });
+revBtn.addEventListener('keyup', e => { if (e.key === 'Enter') off(); });
+const typing = () => /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '');
+document.addEventListener('keydown', e => { if (e.code === 'Space' && benchVisible && !typing() && !$('#boot')) { e.preventDefault(); on(); } });
+document.addEventListener('keyup', e => { if (e.code === 'Space') off(); });
+
+// engine audio scheduler: one "bang" per firing, panned to its bank (odd = left, even = right)
+let nextFire = 0, fireIdx = 0, drone = null;
+function engineAudio(){
+  if (!soundOn || !AC || !benchVisible) { if (drone) { drone.g.gain.setTargetAtTime(0, AC.currentTime, .05); } return; }
+  buffers();
+  if (!drone) { const o = AC.createOscillator(), f = AC.createBiquadFilter(), g = AC.createGain(); o.type = 'square'; f.type = 'lowpass'; f.frequency.value = 900; g.gain.value = 0; o.connect(f); f.connect(g); g.connect(master); o.start(); drone = {o, f, g}; }
+  const fps = rpm / 60 * 4;  // firings per second
+  drone.o.frequency.setTargetAtTime(fps / 2, AC.currentTime, .03);
+  drone.f.frequency.setTargetAtTime(500 + rpm / 6, AC.currentTime, .05);
+  drone.g.gain.setTargetAtTime(Math.max(0, (rpm - 1600) / 6000) * .22, AC.currentTime, .05);
+  const now = AC.currentTime; if (nextFire < now) nextFire = now + .01;
+  const group = Math.max(1, Math.ceil(fps / 140));
+  while (nextFire < now + .09) {
+    const cyl = ORDER[fireIdx % 8], s = AC.createBufferSource(), g = AC.createGain(), p = AC.createStereoPanner ? AC.createStereoPanner() : null;
+    s.buffer = bangBuf; s.playbackRate.value = 0.9 + rpm / 9000;
+    g.gain.value = (cyl % 2 ? .55 : .42) * (group > 1 ? .8 : 1) * (limiterHit > 0 ? .3 : 1);
+    if (p) { p.pan.value = cyl % 2 ? -.6 : .6; s.connect(g); g.connect(p); p.connect(master); } else { s.connect(g); g.connect(master); }
+    s.start(nextFire); fireIdx += group; nextFire += group / fps;
+  }
+}
+function ppx(c, x, y, col){ c.fillStyle = col; c.fillRect(x, y, 1, 1); }
+function pline(c, x0, y0, x1, y1, col){ x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
+  const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1; let err = dx + dy;
+  for (;;) { ppx(c, x0, y0, col); if (x0 === x1 && y0 === y1) break; const e2 = 2 * err; if (e2 >= dy) { err += dy; x0 += sx; } if (e2 <= dx) { err += dx; y0 += sy; } } }
+const dial = document.createElement('canvas'); dial.width = dial.height = 90;
+{
+  const c = dial.getContext('2d'), cx = 45, cy = 47, R = 38, a0 = Math.PI * .75, a1 = Math.PI * 2.25, max = 8000;
+  for (let y = 0; y < 90; y++) for (let x = 0; x < 90; x++) { const d = Math.hypot(x + .5 - cx, y + .5 - cy); if (d < R + 3) ppx(c, x, y, d > R + 1 ? PAL.soot : d > R - 1 ? PAL.steel : '#161412'); }
+  for (let v = 0; v <= max; v += 500) { const a = a0 + (a1 - a0) * v / max, big = v % 1000 === 0, r0 = big ? R - 7 : R - 4;
+    pline(c, cx + Math.cos(a) * r0, cy + Math.sin(a) * r0, cx + Math.cos(a) * (R - 2), cy + Math.sin(a) * (R - 2), v >= 6500 ? PAL.rust2 : PAL.paint); }
+  for (let a = a0 + (a1 - a0) * 6500 / max; a < a1; a += .02) ppx(c, Math.round(cx + Math.cos(a) * (R - 1)), Math.round(cy + Math.sin(a) * (R - 1)), PAL.rust2);
+  c.fillStyle = PAL.steel2; c.font = '8px monospace'; c.fillText('x1000', cx - 12, cy + 22);
+}
+function drawGauge(){
+  const c = gctx, cx = 45, cy = 47, R = 38, a0 = Math.PI * .75, a1 = Math.PI * 2.25, max = 8000;
+  c.clearRect(0, 0, 90, 90); c.drawImage(dial, 0, 0);
+  const an = a0 + (a1 - a0) * Math.min(rpm, max) / max;
+  pline(c, cx, cy, cx + Math.cos(an) * (R - 6), cy + Math.sin(an) * (R - 6), PAL.haz);
+  c.fillStyle = PAL.haz; c.fillRect(cx - 2, cy - 2, 4, 4); c.fillStyle = PAL.soot; c.fillRect(cx - 1, cy - 1, 2, 2);
+}
+let lastT = performance.now();
+function benchTick(now){
+  const dt = Math.min(.05, (now - lastT) / 1000); lastT = now;
+  const red = 6500, top = overdrive ? 7800 : red;
+  if (limiterHit > 0) limiterHit -= dt;
+  if (throttle && limiterHit <= 0) rpm += (overdrive ? 6500 : 4200) * dt * (1 - rpm / 9000);
+  else rpm += (800 - rpm) * Math.min(1, dt * (throttle ? .5 : 1.6));
+  if (rpm >= top) { rpm = top - 350; limiterHit = .09; for (let k = 0; k < 6; k++) bparts.push({x: 53, y: 71, vx: -1.5 - Math.random() * 2, vy: -.4 + Math.random() * .8, life: 0, max: 10 + Math.random() * 8, fire: true}); if (soundOn) noise(.05, .35, 200); }
+  $('#lim').classList.toggle('on', limiterHit > -0.4 && throttle > 0 && rpm > red - 600);
+  crank += rpm / 60 * 360 * dt * (reduce ? 1 : 1);
+  const fi = Math.floor(crank / 90) % 8;
+  if (fi !== lastFire) { lastFire = fi; const n = ORDER[fi];
+    for (const k in cylEls) cylEls[k].classList.toggle('f', +k === n);
+    ordEls.forEach((el, i) => el.classList.toggle('f', i === fi));
+    if (rpm < 2500 && Math.random() < .5) bparts.push({x: 53, y: 71, vx: -.5 - Math.random() * .4, vy: -.3 - Math.random() * .3, life: 0, max: 50 + Math.random() * 30});
+  }
+  if (rpm >= 2500 && Math.random() < rpm / 9000) bparts.push({x: 53, y: 71, vx: -.8 - Math.random(), vy: -.4 - Math.random() * .4, life: 0, max: 40 + Math.random() * 20});
+  $('#rpmTxt').firstChild.nodeValue = String(Math.round(rpm / 25) * 25);
+  // draw bay
+  const c = bctx; c.fillStyle = '#1a1816'; c.fillRect(0, 0, 160, 120);
+  c.fillStyle = PAL.iron; for (let x = 0; x < 160; x += 16) c.fillRect(x, 0, 1, 120); for (let y = 0; y < 120; y += 16) c.fillRect(0, y, 160, 1);
+  // floor + hazard plate
+  c.fillStyle = PAL.oil; c.beginPath(); c.moveTo(80, 70); c.lineTo(132, 96); c.lineTo(80, 120); c.lineTo(28, 96); c.closePath(); c.fill();
+  for (let i = 0; i < 52; i += 6) { c.fillStyle = (i / 6) % 2 ? PAL.soot : PAL.haz; c.fillRect(28 + i, 96 + Math.floor(i / 2) + 1, 4, 2); c.fillRect(80 + i, 120 - Math.floor(i / 2) - 2, 4, 2); }
+  const shake = rpm > 2500 ? (Math.random() < .5 ? 1 : 0) : (lastFire % 2 === 0 && rpm < 1400 ? 1 : 0);
+  const ex = 40 + (Math.random() < .5 ? -shake : shake), ey = 24 + (shake && Math.random() < .3 ? -1 : 0);
+  if (engImg.complete && engImg.naturalWidth) c.drawImage(engImg, ex, ey);
+  // pulley spin indicator
+  const pa = crank * Math.PI / 180; c.fillStyle = PAL.gold; c.fillRect(ex + 60 + Math.round(Math.cos(pa) * 2), ey + 48 + Math.round(Math.sin(pa) * 2), 1, 1);
+  // particles (smoke / flame) from exhaust
+  for (let i = bparts.length - 1; i >= 0; i--) { const p = bparts[i]; p.life++; p.x += p.vx; p.y += p.vy; if (!p.fire) p.vy -= .01;
+    if (p.life > p.max) { bparts.splice(i, 1); continue; }
+    const t = p.life / p.max; c.fillStyle = p.fire ? (t < .3 ? PAL.gold : t < .6 ? PAL.glow : PAL.rust2) : (t < .3 ? PAL.steel : t < .7 ? PAL.gun2 : PAL.gun);
+    const s = p.fire ? 1 : 1 + Math.floor(t * 3); c.fillRect(Math.round(p.x), Math.round(p.y), s, s); }
+  // heat glow at high rpm on headers
+  if (rpm > 5000) { c.fillStyle = PAL.glow + '55'; c.fillRect(ex + 14, ey + 44, 22, 6); }
+  drawGauge(); engineAudio();
+}
+
+/* ---------- main loop ---------- */
+function loop(now){ drawSky(); benchTick(now); if (typeof pumpTick === 'function') pumpTick(now); drawFx(); requestAnimationFrame(loop); }
+requestAnimationFrame(loop);
+
+/* ---------- fx canvas (overdrive bolts) ---------- */
+const fx = $('#fx'), fctx = fx.getContext('2d'); let fxParts = [];
+function sizeFx(){ fx.width = innerWidth; fx.height = innerHeight; fctx.imageSmoothingEnabled = false; }
+addEventListener('resize', sizeFx); sizeFx();
+const boltImg = new Image(); boltImg.src = 'data:image/svg+xml;utf8,' + encodeURIComponent(pix(ICONS.bolt).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" '));
+function drawFx(){ if (!fxParts.length) return; fctx.clearRect(0, 0, fx.width, fx.height);
+  for (let i = fxParts.length - 1; i >= 0; i--) { const p = fxParts[i]; p.vy += .25; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+    if (p.y > fx.height + 40) { fxParts.splice(i, 1); continue; }
+    fctx.save(); fctx.translate(p.x, p.y); fctx.rotate(Math.round(p.r / (Math.PI / 4)) * Math.PI / 4); fctx.drawImage(boltImg, -12, -12, 24, 24); fctx.restore(); }
+  if (!fxParts.length) fctx.clearRect(0, 0, fx.width, fx.height); }
+function boltBurst(n = 60, x = innerWidth / 2, y = innerHeight / 3){ if (reduce) return; for (let i = 0; i < n; i++) fxParts.push({x, y, vx: (Math.random() - .5) * 18, vy: -Math.random() * 12 - 2, r: 0, vr: (Math.random() - .5) * .4}); }
+
+/* ---------- reveal on scroll ---------- */
+const rev = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('vis'); rev.unobserve(e.target); } }), {threshold: .12});
+$$('.reveal').forEach(el => rev.observe(el));
+
+/* ---------- library ---------- */
+const FIELDS = [
+  {k:'mech', name:'Mechanical', icon:'mech', topics:['How a gearbox swaps gears','Why ball bearings barely rub','How a hydraulic press multiplies force','How a pin-tumbler lock reads a key']},
+  {k:'auto', name:'Automotive', icon:'auto', topics:['How a clutch connects the engine','Why a V8 burbles','How a turbocharger recycles exhaust','How disc brakes turn speed into heat']},
+  {k:'aero', name:'Aerospace', icon:'aero', topics:['How a jet engine makes thrust','How a wing makes lift','How an afterburner works','How a rocket steers in space']},
+  {k:'nuke', name:'Nuclear', icon:'nuke', topics:['How fission boils water','What control rods actually do','Why cooling towers have that shape','How a reactor SCRAMs in seconds']},
+  {k:'civil', name:'Civil + Arch', icon:'civil', topics:['How suspension bridges hang','Why skyscrapers sway on purpose','How a tuned mass damper works','Why Roman arches still stand']},
+  {k:'code', name:'Code', icon:'code', topics:['How a CPU adds two numbers','What happens when you press a key','How compression shrinks a file','How DNS finds a website']}
+];
+const FIELD_NAME = Object.fromEntries(FIELDS.map(f => [f.k, f.name])); FIELD_NAME.other = 'Other';
+const CART = {mech: '{{CART_mech}}', auto: '{{CART_auto}}', aero: '{{CART_aero}}', nuke: '{{CART_nuke}}', civil: '{{CART_civil}}', code: '{{CART_code}}'};
+$('#carts').innerHTML = FIELDS.map(f => `<button class="cart reveal" data-k="${f.k}" aria-label="Load the ${f.name} cartridge"><div class="lbl"><img src="${CART[f.k]}" alt="" width="64" height="64"><b>${f.name.toUpperCase()}</b></div></button>`).join('');
+$$('#carts .reveal').forEach(el => rev.observe(el));
+const screen = $('#screen');
+function loadCart(k, sound = true){
+  const f = FIELDS.find(x => x.k === k); if (!f) return;
+  $$('.cart').forEach(c => c.classList.toggle('in', c.dataset.k === k));
+  if (sound) SFX.cart();
+  screen.innerHTML = '<h3 class="hd">LOADING...</h3>';
+  setTimeout(() => {
+    screen.innerHTML = `<h3 class="hd">${esc(f.name.toUpperCase())}</h3><div style="color:var(--steel2)">Planned episodes. First ones are in the workshop now.</div>
+      <ol>${f.topics.map((t, i) => `<li>&#9654; ${esc(t)}<span>EP ${String(i + 1).padStart(2, '0')}</span></li>`).join('')}</ol>
+      <button class="btn teal" data-suggest="${f.k}">Suggest a ${esc(f.name)} topic</button>`;
+  }, reduce || !sound ? 0 : 450);
+}
+$('#carts').addEventListener('click', e => { const b = e.target.closest('.cart'); if (b) loadCart(b.dataset.k); });
+screen.addEventListener('click', e => { const b = e.target.closest('[data-suggest]'); if (!b) return;
+  const r = $(`#fields input[value="${b.dataset.suggest}"]`); if (r) r.checked = true; $('#ideas').scrollIntoView(); setTimeout(() => $('#idea').focus({preventScroll: true}), 500); });
+loadCart('aero', false);
+
+/* ---------- follow + contact ---------- */
+$('#cabs').innerHTML = [
+  {u: CONFIG.youtube, n: 'YouTube', d: 'Shorts + full explainers', i: 'play'},
+  {u: CONFIG.tiktok, n: 'TikTok', d: 'Daily-ish machine bites', i: 'note'},
+  {u: CONFIG.instagram, n: 'Instagram', d: 'Reels + behind the pixels', i: 'cam'}
+].map(c => `<a class="cab plate rivets reveal" href="${esc(c.u)}" target="_blank" rel="noopener">${pix(ICONS[c.i])}<b>${c.n}</b><span>${esc(CONFIG.handle)}</span><span style="font-size:18px">${c.d}</span></a>`).join('');
+$$('#cabs .reveal').forEach(el => rev.observe(el));
+$('#watchBtn').href = CONFIG.youtube; $('#watchBtn').target = '_blank'; $('#watchBtn').rel = 'noopener';
+$('#mail').innerHTML = CONFIG.email
+  ? `<div class="chip" style="justify-self:start">EMAIL</div><code>${esc(CONFIG.email).replace('@', '<wbr>@')}</code><div class="row" style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="mailto:${esc(CONFIG.email)}">Email the workshop</a><button class="btn alt" id="copyMail">Copy address</button></div>`
+  : `<div class="chip" style="justify-self:start">EMAIL</div><code>Coming soon</code><p class="fact" style="margin:0">Until the inbox is open, send a DM on Instagram.</p><a class="btn" href="${esc(CONFIG.instagram)}" target="_blank" rel="noopener">DM on Instagram</a>`;
+$('#mail').insertAdjacentHTML('beforeend', '<ul><li>Sponsored explainers</li><li>Custom pixel animations</li><li>Collabs with other creators</li></ul>');
+$('#copyMail')?.addEventListener('click', async () => { try { await navigator.clipboard.writeText(CONFIG.email); toast('Address copied'); SFX.coin(); } catch(e) { toast(CONFIG.email); } });
+
+/* ---------- donate ---------- */
+const donateOk = typeof CONFIG.donate === 'string' && CONFIG.donate.startsWith('https://');
+$('#tipbtn').innerHTML = donateOk
+  ? `<a class="btn" href="${esc(CONFIG.donate)}" target="_blank" rel="noopener">&#9981; Donate with PayPal</a>`
+  : `<button class="btn" disabled>Tip jar opening soon</button>`;
+// fuel pump toy: hold to pump 20 L; state machine so nothing stacks
+const pumpCv = $('#pump'), pctx = pumpCv.getContext('2d'), pumpImg = new Image(); pumpImg.src = '{{PUMP}}';
+const HOSE = [[61.3, 62.3], [61.3, 83.4], [73, 89.2]], GLOBE = [49.6, 30.8], SPOUT = [71.4, 69.5], CAP = 20;
+const pump = {litres: 0, holding: false, full: false, flow: 0, lastBell: 0, visible: false, hum: null};
+$('#segs').innerHTML = '<i></i>'.repeat(10);
+const segEls = $$('#segs i');
+$('#odo').innerHTML = [0, 1, 'dot', 2].map(k => k === 'dot' ? '<div class="d dot">.</div>' : `<div class="d"><div class="strip">${'0123456789'.split('').map(n => `<b>${n}</b>`).join('')}</div></div>`).join('');
+const strips = $$('#odo .strip');
+let shownTenths = -1;
+function showLitres(){
+  const t = Math.min(CAP * 10, Math.floor(pump.litres * 10)); if (t === shownTenths) return; shownTenths = t;
+  const ds = String(t).padStart(3, '0').split('').map(Number); // [tens, ones, tenths]
+  strips.forEach((el, i) => el.style.transform = `translateY(${-ds[i] * 32}px)`);
+  const seg = Math.round(pump.litres / CAP * 10); segEls.forEach((el, i) => el.classList.toggle('on', i < seg));
+  $('#segs').classList.toggle('full', pump.full);
+}
+function humOn(){ if (!soundOn || !ensureAudio() || pump.hum) return; const o = AC.createOscillator(), f = AC.createBiquadFilter(), g = AC.createGain();
+  o.type = 'square'; o.frequency.value = 55; f.type = 'lowpass'; f.frequency.value = 400; g.gain.value = 0.06; o.connect(f); f.connect(g); g.connect(master); o.start(); pump.hum = {o, g}; }
+function humOff(){ if (!pump.hum) return; const h = pump.hum; pump.hum = null; try { h.g.gain.setTargetAtTime(0, AC.currentTime, .03); h.o.stop(AC.currentTime + .2); } catch(e) {} }
+function pumpStart(){
+  if (pump.holding) return;
+  if (pump.full) { pump.full = false; pump.litres = 0; pump.lastBell = 0; shownTenths = -1; $('#pstat').className = 'pstat'; SFX.click(); }
+  pump.holding = true; $('#pumpBtn').classList.add('down'); $('#pumpBtn').textContent = 'HOLD TO PUMP'; $('#pstat').textContent = 'Pumping...'; humOn();
+}
+function pumpStop(){
+  if (!pump.holding) return; pump.holding = false; $('#pumpBtn').classList.remove('down'); humOff();
+  if (!pump.full) $('#pstat').textContent = pump.litres > 0 ? 'Keep going. Hold to top it up.' : 'Nozzle ready.';
+}
+function pumpFull(){
+  pump.full = true; pump.litres = CAP; pumpStop(); showLitres();
+  $('#pumpBtn').textContent = 'PUMP AGAIN'; const st = $('#pstat'); st.textContent = 'Tank full! Thanks for the fuel.'; st.className = 'pstat full';
+  SFX.coin(); tone(1568, 0.3, 'triangle', 0.1, 0, 0.18);
+  const r = pumpCv.getBoundingClientRect(); boltBurst(24, r.left + r.width / 2, r.top + r.height / 3);
+  const d = $('#tipbtn .btn'); if (d) { d.classList.remove('glow'); void d.offsetWidth; d.classList.add('glow'); }
+}
+const pb = $('#pumpBtn');
+pb.addEventListener('pointerdown', e => { e.preventDefault(); pb.setPointerCapture?.(e.pointerId); ensureAudio(); pumpStart(); });
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => pb.addEventListener(ev, pumpStop));
+pb.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); pumpStart(); } });
+pb.addEventListener('keyup', e => { if (e.key === 'Enter' || e.key === ' ') pumpStop(); });
+pb.addEventListener('blur', pumpStop);
+new IntersectionObserver(es => { pump.visible = es[0].isIntersecting; if (!pump.visible) pumpStop(); }, {threshold: .2}).observe(pumpCv);
+const drops = [];
+let pumpLast = performance.now(), pumpT = 0;
+function pumpTick(now){
+  const dt = Math.min(.05, (now - pumpLast) / 1000); pumpLast = now;
+  if (!pump.visible) return;
+  pumpT += dt;
+  if (pump.holding && !pump.full) {
+    pump.litres += 5 * dt;
+    if (Math.floor(pump.litres / 5) > pump.lastBell) { pump.lastBell = Math.floor(pump.litres / 5); tone(1046, 0.12, 'triangle', 0.08); }
+    if (pump.litres >= CAP) pumpFull();
+    pump.flow = (pump.flow + dt * 3) % 1;
+  }
+  showLitres();
+  const c = pctx; c.clearRect(0, 0, 120, 120);
+  // floor plate + shadow
+  c.fillStyle = PAL.oil; c.beginPath(); c.moveTo(60, 70); c.lineTo(112, 96); c.lineTo(60, 120); c.lineTo(8, 96); c.closePath(); c.fill();
+  const jx = pump.holding && Math.random() < .5 ? 1 : 0;
+  if (pumpImg.complete && pumpImg.naturalWidth) c.drawImage(pumpImg, jx, 0);
+  // globe glow
+  const glow = pump.holding ? .55 + Math.random() * .25 : .25 + Math.sin(pumpT * 2) * .08;
+  c.fillStyle = `rgba(255,218,104,${glow.toFixed(2)})`;
+  c.fillRect(Math.round(GLOBE[0]) - 4 + jx, Math.round(GLOBE[1]) - 5, 9, 8);
+  // fuel flowing along the hose
+  if (pump.holding) {
+    const segs = [[HOSE[0], HOSE[1]], [HOSE[1], HOSE[2]]], L = segs.map(([a, b]) => Math.hypot(b[0] - a[0], b[1] - a[1])), tot = L[0] + L[1];
+    for (let k = 0; k < 6; k++) { let d = ((k / 6 + pump.flow) % 1) * tot, si = d > L[0] ? 1 : 0; if (si) d -= L[0];
+      const [a, b] = segs[si], t = d / L[si]; c.fillStyle = k % 2 ? PAL.haz : PAL.glow; c.fillRect(Math.round(a[0] + (b[0] - a[0]) * t), Math.round(a[1] + (b[1] - a[1]) * t), 1, 1); }
+    if (Math.random() < .6) drops.push({x: SPOUT[0], y: SPOUT[1] - 2, vx: (Math.random() - .5) * .8, vy: -.6 - Math.random() * .5, life: 0});
+  }
+  for (let i = drops.length - 1; i >= 0; i--) { const d = drops[i]; d.life++; d.x += d.vx; d.y += d.vy; d.vy += .12;
+    if (d.life > 14) { drops.splice(i, 1); continue; } c.fillStyle = d.life < 6 ? PAL.gold : PAL.haz; c.fillRect(Math.round(d.x), Math.round(d.y), 1, 1); }
+}
+showLitres();
+
+/* ---------- job board ---------- */
+$('#fields').innerHTML = [...FIELDS.map(f => [f.k, f.name]), ['other', 'Other']].map(([k, n], i) =>
+  `<label><input type="radio" name="field" value="${k}" ${i === 0 ? 'checked' : ''}><span>${n.toUpperCase()}</span></label>`).join('');
+const boltSvg = pix(ICONS.bolt).replace('<svg ', '<svg class="bolt" ');
+let ideas = [], votes = {}, myPicks = [], tab = 'top', canWrite = null, uid = null, isOwner = false, db = null, live = false, writing = false;
+const MAXV = 3;
+function tally(){ const t = {}; for (const id in votes) for (const p of votes[id]) t[p] = (t[p] || 0) + 1; return t; }
+function renderBolts(){
+  const left = MAXV - myPicks.length;
+  $('#bolts').innerHTML = `<span>BOLTS LEFT</span>` + Array.from({length: MAXV}, (_, i) => boltSvg.replace('class="bolt"', `class="bolt${i < left ? '' : ' used'}"`)).join('');
+}
+function renderList(){
+  const t = tally(), list = $('#list');
+  let rows = ideas.filter(x => tab === 'done' ? x.status === 'done' : x.status !== 'done');
+  if (tab === 'top') rows.sort((a, b) => (t[b.id] || 0) - (t[a.id] || 0) || (b.ts || 0) - (a.ts || 0));
+  else rows.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+  // FLIP: record old positions
+  const old = {}; $$('.ticket', list).forEach(el => old[el.dataset.id] = el.getBoundingClientRect().top);
+  if (!rows.length) { list.innerHTML = `<li class="empty">${tab === 'done' ? 'Nothing built yet. The first explainers are in the workshop.' : live ? 'No jobs on the board yet. Pitch the first one!' : 'Loading the board...'}</li>`; return; }
+  list.innerHTML = rows.map((x, i) => {
+    const n = t[x.id] || 0, mine = myPicks.includes(x.id), done = x.status === 'done';
+    const vid = done && typeof x.video === 'string' && x.video.startsWith('https://') ? `<a class="btn teal vbtn" href="${esc(x.video)}" target="_blank" rel="noopener">&#9654; Watch</a>` : '';
+    const act = done ? (vid || '<span class="stamp">BUILT</span>')
+      : `<button class="btn vbtn ${mine ? 'on' : ''}" data-vote="${esc(x.id)}" ${canWrite === false ? 'disabled' : ''} aria-pressed="${mine}">${mine ? 'BOLTED' : 'BOLT IT'}</button>`;
+    const own = isOwner ? `<div class="own">${done ? '' : `<input placeholder="Video link (https://...)" data-url="${esc(x.id)}"><button data-done="${esc(x.id)}">Mark built</button>`}<button data-del="${esc(x.id)}">Remove</button></div>` : '';
+    return `<li class="ticket ${done ? 'done' : ''}" data-id="${esc(x.id)}"><div class="rank">${tab === 'top' && !done ? '#' + (i + 1) : '&#9881;'}</div>
+      <div><div class="meta"><span class="chip">${esc((FIELD_NAME[x.field] || 'Other').toUpperCase())}</span><span class="votes">${n} bolt${n === 1 ? '' : 's'}</span></div><p>${esc(x.text)}</p></div>${act}${own}</li>`;
+  }).join('');
+  if (!reduce) $$('.ticket', list).forEach(el => { const o = old[el.dataset.id]; if (o === undefined) return; const d = o - el.getBoundingClientRect().top; if (!d) return;
+    el.animate([{transform: `translateY(${d}px)`}, {transform: 'none'}], {duration: 320, easing: 'steps(6)'}); });
+}
+function render(){ renderBolts(); renderList(); }
+$$('.tabs button').forEach(b => b.addEventListener('click', () => { tab = b.dataset.tab; $$('.tabs button').forEach(x => x.setAttribute('aria-selected', x === b ? 'true' : 'false')); SFX.click(); renderList(); }));
+function readOnly(msg){ canWrite = false; const n = $('#boardNote'); n.hidden = false; n.textContent = msg; $('#send').disabled = true; render(); }
+
+$('#list').addEventListener('click', async e => {
+  const v = e.target.closest('[data-vote]'), dn = e.target.closest('[data-done]'), dl = e.target.closest('[data-del]');
+  if (v) {
+    if (!db || !uid || canWrite === false) { SFX.error(); toast('Voting is read-only right now'); return; }
+    if (writing) return;
+    const id = v.dataset.vote, had = myPicks.includes(id);
+    if (!had && myPicks.length >= MAXV) { SFX.error(); toast('Out of bolts! Unbolt a job first.'); v.animate?.([{transform:'translateX(-4px)'},{transform:'translateX(4px)'},{transform:'none'}], {duration: 180, easing: 'steps(3)'}); return; }
+    const next = had ? myPicks.filter(p => p !== id) : [...myPicks, id];
+    const prev = myPicks; myPicks = next; votes[uid] = next; render();
+    if (had) SFX.click(); else { SFX.clank(); const r = v.getBoundingClientRect(); boltBurst(6, r.left + r.width / 2, r.top); }
+    writing = true;
+    try { await db.doc('votes/' + uid).set({picks: next, ts: Date.now()}); }
+    catch (err) { myPicks = prev; votes[uid] = prev; if (err && err.code === 'invalid_argument') readOnly('Read-only for now: voting and pitches open up soon.'); else toast('Could not save that bolt. Try again.'); render(); }
+    writing = false;
+  }
+  if (dn && isOwner) { const id = dn.dataset.done, url = ($(`[data-url="${CSS.escape(id)}"]`)?.value || '').trim();
+    try { await db.doc('ideas/' + id).update({status: 'done', video: url.startsWith('https://') ? url : '', doneTs: Date.now()}); SFX.stamp(); toast('Stamped as BUILT'); } catch(err) { toast('Could not update'); } }
+  if (dl && isOwner) { try { await db.doc('ideas/' + dl.dataset.del).delete(); SFX.click(); } catch(err) { toast('Could not remove'); } }
+});
+
+// pitch form
+const idea = $('#idea');
+idea.addEventListener('input', () => { const n = idea.value.length; $('#pcount').textContent = n + '/140'; const b = $('#pbar'); b.style.width = (n / 140 * 100) + '%'; b.classList.toggle('hot', n > 120); });
+$('#fields').addEventListener('change', () => SFX.blip());
+$('#pitch').addEventListener('submit', async e => {
+  e.preventDefault(); const msg = $('#formmsg'); msg.className = 'formmsg';
+  const text = idea.value.replace(/\s+/g, ' ').trim(), field = ($('#fields input:checked') || {}).value || 'other';
+  if ($('#website').value) return; // bot
+  if (text.length < 8) { msg.textContent = 'Give the workshop a bit more to go on (8+ characters).'; msg.classList.add('err'); SFX.error(); return; }
+  if (/(https?:|www\.|\.(com|net|org|io|gg|ly)\b)/i.test(text)) { msg.textContent = 'No links please. Just describe the machine.'; msg.classList.add('err'); SFX.error(); return; }
+  if (!db || !uid || canWrite === false) { msg.textContent = 'The workshop inbox is closed right now. Try again soon!'; msg.classList.add('err'); SFX.error(); return; }
+  $('#send').disabled = true;
+  try {
+    const ref = db.doc('pitches/' + uid); let items = [];
+    try { const s = await ref.get(); if (s.exists && Array.isArray(s.data().items)) items = s.data().items.slice(-4); } catch(_) {}
+    items.push({text, field, ts: Date.now()});
+    await ref.set({items});
+    idea.value = ''; idea.dispatchEvent(new Event('input'));
+    msg.textContent = 'Ticket stamped and sent! It goes on the board once it has been checked.'; msg.classList.add('ok'); SFX.stamp(); boltBurst(10, innerWidth / 2, innerHeight / 2);
+  } catch (err) {
+    if (err && err.code === 'invalid_argument') readOnly('Read-only for now: voting and pitches open up soon.');
+    msg.textContent = 'Could not send that pitch. Try again in a moment.'; msg.classList.add('err'); SFX.error();
+  }
+  $('#send').disabled = canWrite === false;
+});
+
+// owner moderation
+let pitchDocs = [];
+function renderPitches(){
+  const rows = []; pitchDocs.forEach(d => (d.items || []).forEach((it, i) => rows.push({doc: d.id, i, ...it})));
+  rows.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+  $('#pitches').innerHTML = rows.length ? rows.map(r => `<div class="pp"><div><span class="chip">${esc((FIELD_NAME[r.field] || 'Other').toUpperCase())}</span> ${esc(r.text)}</div>
+    <button data-ok="${esc(r.doc)}|${r.i}">Approve</button><button class="x" data-no="${esc(r.doc)}|${r.i}">Discard</button></div>`).join('') : '<p class="fact">No new pitches. All quiet in the inbox.</p>';
+}
+$('#pitches').addEventListener('click', async e => {
+  const ok = e.target.closest('[data-ok]'), no = e.target.closest('[data-no]'); const b = ok || no; if (!b || !isOwner) return;
+  const [docId, idx] = (ok ? ok.dataset.ok : no.dataset.no).split('|'); const d = pitchDocs.find(x => x.id === docId); if (!d) return;
+  const it = d.items[+idx]; const rest = d.items.filter((_, j) => j !== +idx);
+  try {
+    if (ok) await db.collection('ideas').add({text: String(it.text).slice(0, 140), field: FIELD_NAME[it.field] ? it.field : 'other', status: 'live', ts: Date.now()});
+    await db.doc('pitches/' + docId).set({items: rest}); SFX[ok ? 'stamp' : 'click'](); toast(ok ? 'Pinned to the board' : 'Discarded');
+  } catch(err) { toast('Could not update that pitch'); }
+});
+
+// connect to db
+(async () => {
+  const note = $('#boardNote');
+  let user = null;
+  try { [db, user] = await Promise.all([claude.use('db'), claude.use('user')]); } catch(e) { db = null; }
+  if (!db) { live = true; note.hidden = false; note.textContent = 'The live board is offline in this view. The planned episodes are on the cartridge shelf below.'; $('#send').disabled = true; canWrite = false; render(); return; }
+  try { uid = user ? await user.id() : null; isOwner = user ? !!(await user.isOwner()) : false; const cw = user ? await user.can('data.write') : null; if (cw === false) canWrite = false; } catch(e) {}
+  if (canWrite === false || !uid) { note.hidden = false; note.textContent = 'You can browse the board. Bolting and pitching open up soon.'; $('#send').disabled = true; canWrite = false; }
+  const timer = setTimeout(() => { if (!live) { note.hidden = false; note.textContent = "Can't reach the board right now. It may be out of date."; } }, 10000);
+  db.collection('ideas').onSnapshot(s => { live = true; if (!s.metadata.fromCache) clearTimeout(timer);
+    ideas = s.docs.map(d => ({id: d.id, ...d.data()})).filter(x => typeof x.text === 'string'); render(); },
+    () => { clearTimeout(timer); live = true; note.hidden = false; note.textContent = "Can't reach the board right now."; render(); });
+  db.collection('votes').onSnapshot(s => { votes = {}; s.docs.forEach(d => { const p = d.data().picks; if (Array.isArray(p)) votes[d.id] = p.filter(x => typeof x === 'string').slice(0, MAXV); });
+    if (uid && !writing) myPicks = votes[uid] || []; render(); }, () => {});
+  if (isOwner) { $('#adminbox').hidden = false; db.collection('pitches').onSnapshot(s => { pitchDocs = s.docs.map(d => ({id: d.id, items: Array.isArray(d.data().items) ? d.data().items : []})); renderPitches(); }, () => {}); }
+})();
+render();
+
+/* ---------- easter egg: konami / 5 taps on footer logo ---------- */
+const KON = ['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','b','a']; let kp = 0, taps = 0, tapT;
+function overdriveOn(){ if (overdrive) return; overdrive = true; document.body.classList.add('overdrive'); toast('OVERDRIVE UNLOCKED. Redline raised to 7,800 RPM'); SFX.start(); boltBurst(90);
+  setTimeout(() => { document.body.classList.remove('overdrive'); }, 4000); }
+document.addEventListener('keydown', e => { kp = (e.key === KON[kp] || e.key.toLowerCase() === KON[kp]) ? kp + 1 : (e.key === KON[0] ? 1 : 0); if (kp === KON.length) { kp = 0; overdriveOn(); } });
+$('#footlogo').addEventListener('click', () => { taps++; clearTimeout(tapT); tapT = setTimeout(() => taps = 0, 1200); if (taps >= 5) { taps = 0; overdriveOn(); } });
+}
+</script>
+</body>
+</html>
